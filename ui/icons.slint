@@ -1,35 +1,102 @@
 import { Theme } from "theme.slint";
 
 export component IconButton inherits Rectangle {
-    in property <string> glyph;
+    in property <string> badge-text: "A";
+    in property <color> badge-color: #2563eb;
     in property <string> tooltip;
     in property <bool> active: false;
     callback clicked;
 
-    width: 38px;
-    height: 38px;
-    border-radius: Theme.radius-sm;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     background: touch.pressed
         ? Theme.accent-soft
         : (touch.has-hover || active ? Theme.surface-hover : transparent);
     animate background { duration: 120ms; }
 
-    Text {
-        text: glyph;
-        font-family: "Segoe Fluent Icons";
-        font-size: 16px;
-        color: active ? Theme.accent : Theme.text-primary;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    Rectangle {
+        x: (parent.width - 30px) / 2;
+        y: (parent.height - 30px) / 2;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: root.badge-color;
+
+        Text {
+            text: root.badge-text;
+            font-family: Theme.font-ui;
+            font-size: 13px;
+            font-weight: 800;
+            color: #ffffff;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
     }
 
     if active : Rectangle {
-        y: parent.height - 4px;
-        x: (parent.width - 14px) / 2;
-        width: 14px;
+        y: parent.height - 3px;
+        x: (parent.width - 16px) / 2;
+        width: 16px;
         height: 3px;
         border-radius: 2px;
         background: Theme.accent;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component DesktopShortcut inherits Rectangle {
+    in property <string> label;
+    in property <string> badge-text: "A";
+    in property <color> badge-color: #2563eb;
+    callback clicked;
+
+    width: 84px;
+    height: 86px;
+    border-radius: 10px;
+    background: touch.pressed ? #ffffff33 : (touch.has-hover ? #ffffff1f : transparent);
+    animate background { duration: 120ms; }
+
+    VerticalLayout {
+        padding: 6px;
+        spacing: 5px;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                background: root.badge-color;
+                border-width: 1px;
+                border-color: #ffffff38;
+
+                Text {
+                    text: root.badge-text;
+                    font-family: Theme.font-ui;
+                    font-size: 16px;
+                    font-weight: 800;
+                    color: #ffffff;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        Text {
+            text: root.label;
+            font-family: Theme.font-ui;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #f8fafc;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
     }
 
     touch := TouchArea {
@@ -45,7 +112,7 @@ export component PillButton inherits Rectangle {
     callback clicked;
 
     height: 34px;
-    min-width: 72px;
+    min-width: 68px;
     border-radius: Theme.radius-pill;
     background: primary
         ? (touch.has-hover ? #0ea5e9 : Theme.accent)

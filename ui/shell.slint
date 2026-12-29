@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 export { Theme }
-import { IconButton, PillButton } from "icons.slint";
+import { IconButton, DesktopShortcut, PillButton } from "icons.slint";
 import { FileManagerView, TaskManagerView, NotepadView, CalcView, NotesView, SettingsView } from "apps.slint";
 import { PhotoViewerView, PaintView, PlayerView } from "media.slint";
 
@@ -23,10 +23,15 @@ export struct ToastItem {
     time: string,
 }
 
+export struct DockAppItem {
+    name: string,
+    badge: string,
+    path: string,
+    color: color,
+}
+
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta";
-    no-frame: true;
-    background: transparent;
+    title: "WRM v1 Beta 2";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -38,6 +43,10 @@ export component WrmShellWindow inherits Window {
     in-out property <bool> calendar-open: false;
     in-out property <bool> clipboard-open: false;
     in-out property <bool> clipper-open: false;
+
+    // Wallpaper state
+    in-out property <bool> has-custom-wallpaper: false;
+    in-out property <image> wallpaper-image;
 
     // Live tray & telemetry properties
     in-out property <string> clock-time: "12:00";
@@ -53,12 +62,13 @@ export component WrmShellWindow inherits Window {
     in-out property <float> ram-total-mb: 8192.0;
     in-out property <float> cpu-percent: 4.2;
 
-    // Launcher / Spotlight state
+    // Launcher / Dock / Clipboard state
     in-out property <string> launcher-query: "";
     in-out property <string> math-result: "";
     in-out property <[LauncherItem]> launcher-results: [];
     in-out property <[ClipboardItem]> clipboard-items: [];
     in-out property <[ToastItem]> notifications: [];
+    in-out property <[DockAppItem]> dock-apps: [];
 
     // Callbacks handled by Rust backend
     callback run-launcher-command(string);
@@ -75,61 +85,95 @@ export component WrmShellWindow inherits Window {
     callback launch-terminal();
     callback request-power(string);
     callback open-cpl(string);
+    callback pick-wallpaper();
+    callback reset-wallpaper();
+    callback add-dock-app();
+    callback launch-dock-app(string);
 
-    // Main workspace / active utility window
+    // Main Windows-style Desktop Surface
     Rectangle {
         width: 100%;
         height: 100%;
-        background: active-view == "shell" ? transparent : Theme.bg;
+        background: Theme.dark-mode
+            ? @linear-gradient(135deg, #0b1120 0%, #172554 48%, #0369a1 100%)
+            : @linear-gradient(135deg, #dbeafe 0%, #93c5fd 52%, #38bdf8 100%);
 
-        if active-view == "files" : FileManagerView {
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "taskmgr" : TaskManagerView {
-            cpu-pct: root.cpu-percent;
-            ram-used: root.ram-used-mb;
-            ram-total: root.ram-total-mb;
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "notepad" : NotepadView {
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "calc" : CalcView {
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "notes" : NotesView {
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "settings" : SettingsView {
-            open-cpl(applet) => { root.open-cpl(applet); }
-            launch-explorer => { root.launch-explorer(); }
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "photo" : PhotoViewerView {
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "paint" : PaintView {
-            close-requested => { root.active-view = "shell"; }
-        }
-        if active-view == "play" : PlayerView {
-            close-requested => { root.active-view = "shell"; }
+        if has-custom-wallpaper : Image {
+            width: 100%;
+            height: 100%;
+            source: root.wallpaper-image;
+            image-fit: cover;
         }
 
-        // Spotlight / Raycast Command Launcher Overlay (Alt + Space)
+        // Desktop Shortcut Icons (Windows 11 style, all integrated apps visible)
+        if active-view == "shell" : HorizontalLayout {
+            x: 18px;
+            y: 18px;
+            spacing: 10px;
+            alignment: start;
+
+            VerticalLayout {
+                spacing: 10px;
+                alignment: start;
+                DesktopShortcut { label: "Files"; badge-text: "FL"; badge-color: #eab308; clicked => { root.active-view = "files"; } }
+                DesktopShortcut { label: "TaskMgr"; badge-text: "TM"; badge-color: #10b981; clicked => { root.active-view = "taskmgr"; } }
+                DesktopShortcut { label: "Notepad"; badge-text: "NP"; badge-color: #3b82f6; clicked => { root.active-view = "notepad"; } }
+                DesktopShortcut { label: "Calc"; badge-text: "CA"; badge-color: #6366f1; clicked => { root.active-view = "calc"; } }
+                DesktopShortcut { label: "Notes"; badge-text: "NT"; badge-color: #f59e0b; clicked => { root.active-view = "notes"; } }
+                DesktopShortcut { label: "Settings"; badge-text: "ST"; badge-color: #64748b; clicked => { root.active-view = "settings"; } }
+            }
+
+            VerticalLayout {
+                spacing: 10px;
+                alignment: start;
+                DesktopShortcut { label: "Photo"; badge-text: "PH"; badge-color: #ec4899; clicked => { root.active-view = "photo"; } }
+                DesktopShortcut { label: "Paint"; badge-text: "PT"; badge-color: #8b5cf6; clicked => { root.active-view = "paint"; } }
+                DesktopShortcut { label: "Player"; badge-text: "PL"; badge-color: #ef4444; clicked => { root.active-view = "play"; } }
+                DesktopShortcut { label: "Terminal"; badge-text: ">_"; badge-color: #1e293b; clicked => { root.launch-terminal(); } }
+                DesktopShortcut { label: "Wallpaper"; badge-text: "WP"; badge-color: #06b6d4; clicked => { root.pick-wallpaper(); } }
+                DesktopShortcut { label: "Explorer"; badge-text: "EX"; badge-color: #0284c7; clicked => { root.launch-explorer(); } }
+            }
+        }
+
+        // Active Utility Window Surface
+        if active-view != "shell" : Rectangle {
+            width: 100%;
+            height: parent.height - 58px;
+            background: Theme.bg;
+
+            if active-view == "files" : FileManagerView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "taskmgr" : TaskManagerView {
+                cpu-pct: root.cpu-percent;
+                ram-used: root.ram-used-mb;
+                ram-total: root.ram-total-mb;
+                close-requested => { root.active-view = "shell"; }
+            }
+            if active-view == "notepad" : NotepadView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "calc" : CalcView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "notes" : NotesView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "settings" : SettingsView {
+                open-cpl(applet) => { root.open-cpl(applet); }
+                launch-explorer => { root.launch-explorer(); }
+                close-requested => { root.active-view = "shell"; }
+            }
+            if active-view == "photo" : PhotoViewerView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "paint" : PaintView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "play" : PlayerView { close-requested => { root.active-view = "shell"; } }
+        }
+
+        // Spotlight / Start Command Launcher Overlay (Alt + Space)
         if launcher-open : Rectangle {
             width: 100%;
             height: 100%;
-            background: #00000055;
+            background: #00000066;
 
-            TouchArea {
-                clicked => { root.launcher-open = false; }
-            }
+            TouchArea { clicked => { root.launcher-open = false; } }
 
             Rectangle {
-                width: 620px;
-                height: 410px;
+                width: 640px;
+                height: 430px;
                 x: (parent.width - self.width) / 2;
-                y: 96px;
+                y: 88px;
                 border-radius: Theme.radius-lg;
                 background: Theme.surface-strong;
                 border-width: 1px;
@@ -170,12 +214,11 @@ export component WrmShellWindow inherits Window {
                     }
 
                     if math-result != "" : Rectangle {
-                        height: 42px;
+                        height: 40px;
                         border-radius: Theme.radius-sm;
                         background: Theme.accent-soft;
                         HorizontalLayout {
                             padding-left: 14px;
-                            padding-right: 14px;
                             Text {
                                 text: "= " + root.math-result;
                                 color: Theme.accent;
@@ -191,7 +234,7 @@ export component WrmShellWindow inherits Window {
                         VerticalLayout {
                             spacing: 4px;
                             for item in root.launcher-results : Rectangle {
-                                height: 48px;
+                                height: 46px;
                                 border-radius: Theme.radius-sm;
                                 background: item-touch.has-hover ? Theme.surface-hover : transparent;
                                 HorizontalLayout {
@@ -199,24 +242,10 @@ export component WrmShellWindow inherits Window {
                                     padding-right: 12px;
                                     VerticalLayout {
                                         alignment: center;
-                                        Text {
-                                            text: item.title;
-                                            color: Theme.text-primary;
-                                            font-size: 14px;
-                                            font-weight: 600;
-                                        }
-                                        Text {
-                                            text: item.subtitle;
-                                            color: Theme.text-secondary;
-                                            font-size: 11.5px;
-                                        }
+                                        Text { text: item.title; color: Theme.text-primary; font-size: 14px; font-weight: 600; }
+                                        Text { text: item.subtitle; color: Theme.text-secondary; font-size: 11.5px; }
                                     }
-                                    Text {
-                                        text: item.kind;
-                                        color: Theme.text-muted;
-                                        font-size: 11px;
-                                        vertical-alignment: center;
-                                    }
+                                    Text { text: item.kind; color: Theme.text-muted; font-size: 11px; vertical-alignment: center; }
                                 }
                                 item-touch := TouchArea {
                                     mouse-cursor: pointer;
@@ -249,10 +278,10 @@ export component WrmShellWindow inherits Window {
 
         // Control Center Flyout (ShellExperienceHost.exe replacement)
         if control-center-open : Rectangle {
-            width: 340px;
-            height: 360px;
+            width: 360px;
+            height: 410px;
             x: parent.width - self.width - 16px;
-            y: parent.height - self.height - 64px;
+            y: parent.height - self.height - 68px;
             border-radius: Theme.radius-lg;
             background: Theme.surface-strong;
             border-width: 1px;
@@ -260,14 +289,9 @@ export component WrmShellWindow inherits Window {
 
             VerticalLayout {
                 padding: 16px;
-                spacing: 12px;
+                spacing: 11px;
 
-                Text {
-                    text: "Control Center";
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: Theme.text-primary;
-                }
+                Text { text: "Control Center"; font-size: 15px; font-weight: 700; color: Theme.text-primary; }
 
                 HorizontalLayout {
                     spacing: 8px;
@@ -281,12 +305,7 @@ export component WrmShellWindow inherits Window {
                     height: 10px;
                     border-radius: 5px;
                     background: Theme.surface-hover;
-                    Rectangle {
-                        width: parent.width * root.volume-level;
-                        height: 100%;
-                        border-radius: 5px;
-                        background: Theme.accent;
-                    }
+                    Rectangle { width: parent.width * root.volume-level; height: 100%; border-radius: 5px; background: Theme.accent; }
                     TouchArea {
                         clicked => {
                             root.volume-level = Math.max(0.0, Math.min(1.0, self.mouse-x / parent.width));
@@ -300,12 +319,7 @@ export component WrmShellWindow inherits Window {
                     height: 10px;
                     border-radius: 5px;
                     background: Theme.surface-hover;
-                    Rectangle {
-                        width: parent.width * root.brightness-level;
-                        height: 100%;
-                        border-radius: 5px;
-                        background: Theme.warning;
-                    }
+                    Rectangle { width: parent.width * root.brightness-level; height: 100%; border-radius: 5px; background: Theme.warning; }
                     TouchArea {
                         clicked => {
                             root.brightness-level = Math.max(0.1, Math.min(1.0, self.mouse-x / parent.width));
@@ -316,22 +330,16 @@ export component WrmShellWindow inherits Window {
 
                 HorizontalLayout {
                     spacing: 8px;
+                    PillButton { label: "Wallpaper"; primary: true; clicked => { root.pick-wallpaper(); } }
+                    PillButton { label: "Reset BG"; clicked => { root.reset-wallpaper(); } }
                     PillButton { label: "Theme"; clicked => { Theme.dark-mode = !Theme.dark-mode; } }
-                    PillButton { label: "Settings"; clicked => { root.control-center-open = false; root.active-view = "settings"; } }
-                    PillButton { label: "Explorer"; danger: true; clicked => { root.launch-explorer(); } }
                 }
 
-                Text {
-                    text: "Notifications (" + root.notifications.length + ")";
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: Theme.text-secondary;
-                }
-                for toast in root.notifications : Text {
-                    text: toast.title + " — " + toast.body;
-                    font-size: 11.5px;
-                    color: Theme.text-muted;
-                    overflow: elide;
+                HorizontalLayout {
+                    spacing: 8px;
+                    PillButton { label: "+ Add Dock App"; clicked => { root.add-dock-app(); } }
+                    PillButton { label: "Settings"; clicked => { root.control-center-open = false; root.active-view = "settings"; } }
+                    PillButton { label: "Explorer"; danger: true; clicked => { root.launch-explorer(); } }
                 }
             }
         }
@@ -341,7 +349,7 @@ export component WrmShellWindow inherits Window {
             width: 320px;
             height: 360px;
             x: parent.width - self.width - 16px;
-            y: parent.height - self.height - 64px;
+            y: parent.height - self.height - 68px;
             border-radius: Theme.radius-lg;
             background: Theme.surface-strong;
             border-width: 1px;
@@ -381,43 +389,56 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Modern Glass Taskbar & Dock (explorer.exe replacement)
+        // Windows 11–style Full-Width Bottom Taskbar & Dock
         Rectangle {
-            width: parent.width - 24px;
-            height: 50px;
-            x: 12px;
-            y: parent.height - self.height - 8px;
-            border-radius: Theme.radius-lg;
-            background: Theme.surface;
+            width: 100%;
+            height: 56px;
+            x: 0px;
+            y: parent.height - self.height;
+            background: Theme.surface-strong;
             border-width: 1px;
             border-color: Theme.border;
 
             HorizontalLayout {
                 padding-left: 12px;
-                padding-right: 12px;
+                padding-right: 14px;
                 spacing: 6px;
                 alignment: space-between;
 
+                // Integrated Apps + User-Pinned Dock Apps
                 HorizontalLayout {
                     spacing: 4px;
                     alignment: start;
-                    PillButton { label: "WRM"; primary: true; height: 34px; clicked => { root.launcher-open = !root.launcher-open; } }
-                    IconButton { glyph: "\u{E8B7}"; tooltip: "Files"; active: root.active-view == "files"; clicked => { root.active-view = "files"; } }
-                    IconButton { glyph: "\u{E9D9}"; tooltip: "TaskMgr"; active: root.active-view == "taskmgr"; clicked => { root.active-view = "taskmgr"; } }
-                    IconButton { glyph: "\u{E70F}"; tooltip: "Notepad"; active: root.active-view == "notepad"; clicked => { root.active-view = "notepad"; } }
-                    IconButton { glyph: "\u{E8EF}"; tooltip: "Calc"; active: root.active-view == "calc"; clicked => { root.active-view = "calc"; } }
-                    IconButton { glyph: "\u{E70B}"; tooltip: "Notes"; active: root.active-view == "notes"; clicked => { root.active-view = "notes"; } }
-                    IconButton { glyph: "\u{E91B}"; tooltip: "Photo"; active: root.active-view == "photo"; clicked => { root.active-view = "photo"; } }
-                    IconButton { glyph: "\u{E790}"; tooltip: "Paint"; active: root.active-view == "paint"; clicked => { root.active-view = "paint"; } }
-                    IconButton { glyph: "\u{E768}"; tooltip: "Player"; active: root.active-view == "play"; clicked => { root.active-view = "play"; } }
-                    IconButton { glyph: "\u{E713}"; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.active-view = "settings"; } }
+                    PillButton { label: "Start"; primary: true; height: 36px; clicked => { root.launcher-open = !root.launcher-open; } }
+                    IconButton { badge-text: "FL"; badge-color: #eab308; tooltip: "Files"; active: root.active-view == "files"; clicked => { root.active-view = "files"; } }
+                    IconButton { badge-text: "TM"; badge-color: #10b981; tooltip: "TaskMgr"; active: root.active-view == "taskmgr"; clicked => { root.active-view = "taskmgr"; } }
+                    IconButton { badge-text: "NP"; badge-color: #3b82f6; tooltip: "Notepad"; active: root.active-view == "notepad"; clicked => { root.active-view = "notepad"; } }
+                    IconButton { badge-text: "CA"; badge-color: #6366f1; tooltip: "Calc"; active: root.active-view == "calc"; clicked => { root.active-view = "calc"; } }
+                    IconButton { badge-text: "NT"; badge-color: #f59e0b; tooltip: "Notes"; active: root.active-view == "notes"; clicked => { root.active-view = "notes"; } }
+                    IconButton { badge-text: "PH"; badge-color: #ec4899; tooltip: "Photo"; active: root.active-view == "photo"; clicked => { root.active-view = "photo"; } }
+                    IconButton { badge-text: "PT"; badge-color: #8b5cf6; tooltip: "Paint"; active: root.active-view == "paint"; clicked => { root.active-view = "paint"; } }
+                    IconButton { badge-text: "PL"; badge-color: #ef4444; tooltip: "Player"; active: root.active-view == "play"; clicked => { root.active-view = "play"; } }
+                    IconButton { badge-text: "ST"; badge-color: #64748b; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.active-view = "settings"; } }
+
+                    // User-pinned custom apps on Dock
+                    for dapp in root.dock-apps : IconButton {
+                        badge-text: dapp.badge;
+                        badge-color: dapp.color;
+                        tooltip: dapp.name;
+                        clicked => { root.launch-dock-app(dapp.path); }
+                    }
+
+                    // + Add App to Dock
+                    IconButton { badge-text: "+"; badge-color: #0ea5e9; tooltip: "Add App to Dock"; clicked => { root.add-dock-app(); } }
                 }
 
+                // System Tray + Wallpaper + Clock
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
-                    PillButton { label: "Clip"; height: 30px; clicked => { root.clipboard-open = !root.clipboard-open; root.control-center-open = false; } }
-                    PillButton { label: root.network-label + " • " + root.battery-label; height: 30px; clicked => { root.control-center-open = !root.control-center-open; root.clipboard-open = false; } }
+                    PillButton { label: "Wallpaper"; height: 32px; clicked => { root.pick-wallpaper(); } }
+                    PillButton { label: "Clip"; height: 32px; clicked => { root.clipboard-open = !root.clipboard-open; root.control-center-open = false; } }
+                    PillButton { label: root.network-label + " • " + root.battery-label; height: 32px; clicked => { root.control-center-open = !root.control-center-open; root.clipboard-open = false; } }
                     VerticalLayout {
                         alignment: center;
                         Text { text: root.clock-time; font-size: 12px; font-weight: 700; color: Theme.text-primary; horizontal-alignment: right; }

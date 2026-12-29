@@ -132,6 +132,96 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.on_open_cpl(|applet| win32::open_control_panel_applet(&applet));
     ui.on_request_power(|act| win32::trigger_power_action(&act));
 
+    // Load saved wallpaper if present
+    if let Some(ref wp) = settings.wallpaper_path {
+        if let Ok(img) = slint::Image::load_from_path(std::path::Path::new(wp)) {
+            ui.set_wallpaper_image(img);
+            ui.set_has_custom_wallpaper(true);
+        }
+    }
+
+    // Load saved custom dock apps
+    fn to_dock_models(apps: &[config::DockApp]) -> ModelRc<DockAppItem> {
+        let items: Vec<DockAppItem> = apps
+            .iter()
+            .map(|a| {
+                let badge: String = a
+                    .name
+                    .chars()
+                    .filter(|c| c.is_alphanumeric())
+                    .take(2)
+                    .collect::<String>()
+                    .to_uppercase();
+                DockAppItem {
+                    name: a.name.clone().into(),
+                    badge: if badge.is_empty() { "AP".into() } else { badge.into() },
+                    path: a.path.clone().into(),
+                    color: slint::Color::from_argb_u8(255, 14, 165, 233),
+                }
+            })
+            .collect();
+        ModelRc::from(Rc::new(VecModel::from(items)))
+    }
+    ui.set_dock_apps(to_dock_models(&settings.dock_apps));
+
+    let ui_weak = ui.as_weak();
+    ui.on_pick_wallpaper(move || {
+        if let Some(path) = rfd::FileDialog::new()
+            .add_filter("Images", &["png", "jpg", "jpeg", "webp", "bmp"])
+            .pick_file()
+        {
+            if let Ok(img) = slint::Image::load_from_path(&path) {
+                if let Some(ui) = ui_weak.upgrade() {
+                    ui.set_wallpaper_image(img);
+                    ui.set_has_custom_wallpaper(true);
+                }
+                let mut s = config::load_settings();
+                s.wallpaper_path = Some(path.display().to_string());
+                config::save_settings(&s);
+            }
+        }
+    });
+
+    let ui_weak = ui.as_weak();
+    ui.on_reset_wallpaper(move || {
+        if let Some(ui) = ui_weak.upgrade() {
+            ui.set_has_custom_wallpaper(false);
+        }
+        let mut s = config::load_settings();
+        s.wallpaper_path = None;
+        config::save_settings(&s);
+    });
+
+    let ui_weak = ui.as_weak();
+    ui.on_add_dock_app(move || {
+        if let Some(path) = rfd::FileDialog::new()
+            .add_filter("Apps & Shortcuts", &["exe", "lnk", "bat", "cmd"])
+            .pick_file()
+        {
+            let name = path
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_string())
+                .unwrap_or_else(|| "App".to_string());
+            let mut s = config::load_settings();
+            let path_str = path.display().to_string();
+            if !s.dock_apps.iter().any(|d| d.path == path_str) {
+                s.dock_apps.push(config::DockApp {
+                    name,
+                    path: path_str,
+                    badge_color: "#0ea5e9".to_string(),
+                });
+                config::save_settings(&s);
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_dock_apps(to_dock_models(&s.dock_apps));
+            }
+        }
+    });
+
+    ui.on_launch_dock_app(|path| {
+        shell::launcher::execute_external(&path);
+    });
+
     // Seed initial launcher items & clipboard buffer
     let initial_items = shell::launcher::search_items("")
         .into_iter()

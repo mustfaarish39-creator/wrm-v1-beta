@@ -1,6 +1,6 @@
 [package]
 name = "wrm"
-version = "1.0.0-beta.1"
+version = "1.0.0-beta.2"
 edition = "2021"
 authors = ["M Networks Global"]
 description = "WRM (Windows Replacement Manager / Minimal Shell) — lightweight portable Rust + Slint Windows shell & utility suite."
@@ -30,6 +30,7 @@ walkdir = "2.5"
 dirs = "5.0"
 arboard = "3.4"
 raw-window-handle = "0.6"
+rfd = "0.15"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [
