@@ -485,6 +485,37 @@ export component WrmShellWindow inherits Window {
                     Text { text: "Recommended & RAM Controls"; font-size: 13px; font-weight: 700; color: Theme.text-primary; }
                     HorizontalLayout {
                         spacing: 8px;
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 6px;
+                            background: Theme.surface;
+                            HorizontalLayout {
+                                padding-left: 10px; padding-right: 10px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: "Browse Files"; font-size: 12px; font-weight: 600; color: Theme.text-primary; }
+                                    Text { text: "Lazy on-demand explorer"; font-size: 10.5px; color: Theme.text-secondary; }
+                                }
+                            }
+                            TouchArea { mouse-cursor: pointer; clicked => { root.open-view("files"); } }
+                        }
+                        Rectangle {
+                            height: 44px;
+                            border-radius: 6px;
+                            background: Theme.surface;
+                            HorizontalLayout {
+                                padding-left: 10px; padding-right: 10px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text { text: "Task & RAM Monitor"; font-size: 12px; font-weight: 600; color: Theme.text-primary; }
+                                    Text { text: "Current: " + Math.round(root.wrm-ram-mb) + " MB"; font-size: 10.5px; color: Theme.success; }
+                                }
+                            }
+                            TouchArea { mouse-cursor: pointer; clicked => { root.open-view("taskmgr"); } }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
                         PillButton { label: "Stop Old Services (RAM)"; primary: true; clicked => { root.enable-service-shield(); } }
                         PillButton { label: root.shell-fullscreen ? "Windowed Mode" : "Fullscreen Mode"; clicked => { root.toggle-fullscreen(); } }
                         PillButton { label: "Trim Idle RAM"; clicked => { root.trim-ram-now(); } }
@@ -669,14 +700,15 @@ export component WrmShellWindow inherits Window {
         // Authentic Windows 11 Quick Settings Flyout
         if control-center-open : GlassIsland {
             width: 356px;
-            height: 400px;
+            height: 292px;
             x: parent.width - self.width - 12px;
             y: parent.height - self.height - 58px;
             background: Theme.surface-strong;
 
             VerticalLayout {
                 padding: 16px;
-                spacing: 11px;
+                spacing: 10px;
+                alignment: start;
 
                 HorizontalLayout {
                     alignment: space-between;
