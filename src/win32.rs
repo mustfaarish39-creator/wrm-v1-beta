@@ -378,7 +378,7 @@ pub fn run_guard_loop(_parent_pid: u32) {}
 pub fn find_wrm_hwnd() -> Option<isize> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    let wide: Vec<u16> = "WRM v1 Beta 5\0".encode_utf16().collect();
+    let wide: Vec<u16> = "WRM v1 Beta 6\0".encode_utf16().collect();
     unsafe {
         FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
             .ok()
@@ -512,3 +512,231 @@ pub fn restore_service_shield() {
         }
     }
 }
+
+/// Converts a Windows `HICON` into a compact 32x32 RGBA `slint::Image` (4 KB total, zero shell cache bloat)
+/// and frees all Win32 GDI/icon handles immediately.
+#[cfg(windows)]
+unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option<slint::Image> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+
+    if hicon.is_invalid() {
+        return None;
+    }
+
+    let mut info = ICONINFO::default();
+    if GetIconInfo(hicon, &mut info).is_err() {
+        let _ = DestroyIcon(hicon);
+        return None;
+    }
+
+    let hdc = GetDC(HWND::default());
+    let mem_dc = CreateCompatibleDC(hdc);
+
+    let mut bmi = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: core::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: 32,
+            biHeight: -32, // Top-down RGBA layout
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+
+    let mut bgra = vec![0u8; 32 * 32 * 4];
+    let mut ok = false;
+    if !info.hbmColor.is_invalid() {
+        let scan = GetDIBits(
+            mem_dc,
+            info.hbmColor,
+            0,
+            32,
+            Some(bgra.as_mut_ptr() as *mut core::ffi::c_void),
+            &mut bmi,
+            DIB_RGB_COLORS,
+        );
+        ok = scan != 0;
+    }
+
+    let has_alpha = ok && bgra.chunks_exact(4).any(|px| px[3] != 0);
+    let mut mask_bgra = vec![0u8; 32 * 32 * 4];
+    if ok && !has_alpha && !info.hbmMask.is_invalid() {
+        let mut mask_bmi = bmi;
+        let _ = GetDIBits(
+            mem_dc,
+            info.hbmMask,
+            0,
+            32,
+            Some(mask_bgra.as_mut_ptr() as *mut core::ffi::c_void),
+            &mut mask_bmi,
+            DIB_RGB_COLORS,
+        );
+    }
+
+    if !info.hbmColor.is_invalid() {
+        let _ = DeleteObject(HGDIOBJ(info.hbmColor.0));
+    }
+    if !info.hbmMask.is_invalid() {
+        let _ = DeleteObject(HGDIOBJ(info.hbmMask.0));
+    }
+    let _ = DeleteDC(mem_dc);
+    let _ = ReleaseDC(HWND::default(), hdc);
+    let _ = DestroyIcon(hicon);
+
+    if !ok {
+        return None;
+    }
+
+    let mut rgba = vec![0u8; 32 * 32 * 4];
+    for (idx, (src, dst)) in bgra.chunks_exact(4).zip(rgba.chunks_exact_mut(4)).enumerate() {
+        dst[0] = src[2];
+        dst[1] = src[1];
+        dst[2] = src[0];
+        dst[3] = if has_alpha {
+            src[3]
+        } else if mask_bgra[idx * 4] == 0 {
+            255
+        } else {
+            0
+        };
+    }
+
+    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, 32, 32);
+    Some(slint::Image::from_rgba8(buf))
+}
+
+/// Extracts the authentic 32x32 Windows icon from any `.exe`, `.lnk`, folder, or file via `SHGetFileInfoW`.
+#[cfg(windows)]
+pub fn extract_file_icon(path: &str) -> Option<slint::Image> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+    use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+
+    let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut sfi = SHFILEINFOW::default();
+    unsafe {
+        let res = SHGetFileInfoW(
+            PCWSTR(wide.as_ptr()),
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            Some(&mut sfi),
+            core::mem::size_of::<SHFILEINFOW>() as u32,
+            SHGFI_ICON | SHGFI_LARGEICON,
+        );
+        if res != 0 && !sfi.hIcon.is_invalid() {
+            return hicon_to_slint_image(sfi.hIcon);
+        }
+    }
+    None
+}
+
+#[cfg(not(windows))]
+pub fn extract_file_icon(_path: &str) -> Option<slint::Image> {
+    None
+}
+
+/// Extracts a specific indexed icon directly from a Windows binary/DLL (e.g., `imageres.dll`, `shell32.dll`, `taskmgr.exe`).
+#[cfg(windows)]
+pub fn extract_indexed_icon(module_path: &str, index: i32) -> Option<slint::Image> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::Shell::ExtractIconExW;
+    use windows::Win32::UI::WindowsAndMessaging::HICON;
+
+    let wide: Vec<u16> = module_path.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut hicon = HICON::default();
+    unsafe {
+        let count = ExtractIconExW(PCWSTR(wide.as_ptr()), index, Some(&mut hicon), None, 1);
+        if count > 0 && !hicon.is_invalid() {
+            return hicon_to_slint_image(hicon);
+        }
+    }
+    None
+}
+
+#[cfg(not(windows))]
+pub fn extract_indexed_icon(_module_path: &str, _index: i32) -> Option<slint::Image> {
+    None
+}
+
+/// Reads the user's current Windows desktop wallpaper path (or checks native Windows 11 Bloom location).
+#[cfg(windows)]
+pub fn get_windows_wallpaper_path() -> Option<String> {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SystemParametersInfoW, SPI_GETDESKWALLPAPER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    };
+    let mut buf = [0u16; 260];
+    unsafe {
+        if SystemParametersInfoW(
+            SPI_GETDESKWALLPAPER,
+            buf.len() as u32,
+            Some(buf.as_mut_ptr() as *mut core::ffi::c_void),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .is_ok()
+        {
+            let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            let p = String::from_utf16_lossy(&buf[..end]);
+            if !p.is_empty() && std::path::Path::new(&p).exists() {
+                return Some(p);
+            }
+        }
+    }
+    for candidate in [
+        r"C:\Windows\Web\Wallpaper\Windows\img19.jpg",
+        r"C:\Windows\Web\Wallpaper\Windows\img0.jpg",
+    ] {
+        if std::path::Path::new(candidate).exists() {
+            return Some(candidate.to_string());
+        }
+    }
+    None
+}
+
+#[cfg(not(windows))]
+pub fn get_windows_wallpaper_path() -> Option<String> {
+    None
+}
+
+/// Switches WRM into clean borderless fullscreen desktop mode (no black Win32 caption frame) or windowed mode.
+#[cfg(windows)]
+pub fn set_borderless_fullscreen(hwnd_raw: isize, fullscreen: bool) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetSystemMetrics, GetWindowLongW, SetWindowLongW, SetWindowPos, GWL_STYLE, HWND_TOP,
+        SM_CXSCREEN, SM_CYSCREEN, SWP_FRAMECHANGED, SWP_SHOWWINDOW, WS_CAPTION, WS_MAXIMIZEBOX,
+        WS_MINIMIZEBOX, WS_OVERLAPPEDWINDOW, WS_SYSMENU, WS_THICKFRAME,
+    };
+    unsafe {
+        let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+        let style = GetWindowLongW(hwnd, GWL_STYLE) as u32;
+        if fullscreen {
+            let clean = style
+                & !(WS_CAPTION.0 | WS_THICKFRAME.0 | WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0 | WS_SYSMENU.0);
+            let _ = SetWindowLongW(hwnd, GWL_STYLE, clean as i32);
+            let sw = GetSystemMetrics(SM_CXSCREEN);
+            let sh = GetSystemMetrics(SM_CYSCREEN);
+            let _ = SetWindowPos(hwnd, HWND_TOP, 0, 0, sw, sh, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        } else {
+            let restored = style | WS_OVERLAPPEDWINDOW.0;
+            let _ = SetWindowLongW(hwnd, GWL_STYLE, restored as i32);
+            let _ = SetWindowPos(
+                hwnd,
+                HWND_TOP,
+                80,
+                50,
+                1280,
+                760,
+                SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+            );
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_borderless_fullscreen(_hwnd_raw: isize, _fullscreen: bool) {}

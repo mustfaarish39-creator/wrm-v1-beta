@@ -1,9 +1,9 @@
 [package]
 name = "wrm"
-version = "1.0.0-beta.5"
+version = "1.0.0-beta.6"
 edition = "2021"
 authors = ["M Networks Global"]
-description = "WRM (Windows Replacement Manager / Minimal Shell) — ultra-efficient floating glass Windows shell & built-in utility suite in pure Rust."
+description = "WRM (Windows Replacement Manager / Minimal Shell) — ultra-efficient Windows 11 glass shell with native icon rendering & built-in utility suite."
 license = "MIT"
 build = "build.rs"
 
@@ -35,6 +35,7 @@ rfd = "0.15"
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [
     "Win32_Foundation",
+    "Win32_Storage_FileSystem",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Shell",
     "Win32_UI_Input_KeyboardAndMouse",

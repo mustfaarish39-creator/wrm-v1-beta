@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 export { Theme }
-import { GlassIsland, IconButton, DesktopShortcut, PillButton } from "icons.slint";
+import { GlassIsland, Win11StartLogo, IconButton, DesktopShortcut, PillButton } from "icons.slint";
 import {
     FileRowItem, ProcessRowItem,
     FileManagerView, TaskManagerView, NotepadView, CalcView, NotesView, SettingsView
@@ -29,8 +29,9 @@ export struct ToastItem {
 
 export struct DockAppItem {
     name: string,
-    badge: string,
     path: string,
+    has-icon: bool,
+    icon-image: image,
     color: color,
 }
 
@@ -47,7 +48,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 5";
+    title: "WRM v1 Beta 6";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -61,16 +62,46 @@ export component WrmShellWindow inherits Window {
     in-out property <bool> pill-open: false;
     in-out property <bool> switcher-open: false;
 
-    // Cursor-triggered Auto-Hide Floating Glass Dock
+    // Cursor-triggered Auto-Hide Floating Glass Dock & Fullscreen Shell toggle
     in-out property <bool> auto-hide-dock: true;
     in-out property <bool> dock-revealed: false;
     in-out property <bool> safe-try-mode: false;
+    in-out property <bool> shell-fullscreen: false;
 
     property <bool> dock-shown: !auto-hide-dock || dock-revealed || launcher-open || pill-open || control-center-open || clipboard-open || switcher-open;
 
-    // Wallpaper state
+    // Wallpaper state (Real Windows 11 Bloom embedded by default + custom picker override)
     in-out property <bool> has-custom-wallpaper: false;
     in-out property <image> wallpaper-image;
+
+    // Authentic Win32 extracted HICON images for all built-in desktop & dock tools
+    in-out property <bool> has-icon-files: false;
+    in-out property <image> icon-files;
+    in-out property <bool> has-icon-taskmgr: false;
+    in-out property <image> icon-taskmgr;
+    in-out property <bool> has-icon-notepad: false;
+    in-out property <image> icon-notepad;
+    in-out property <bool> has-icon-calc: false;
+    in-out property <image> icon-calc;
+    in-out property <bool> has-icon-notes: false;
+    in-out property <image> icon-notes;
+    in-out property <bool> has-icon-settings: false;
+    in-out property <image> icon-settings;
+    in-out property <bool> has-icon-photo: false;
+    in-out property <image> icon-photo;
+    in-out property <bool> has-icon-paint: false;
+    in-out property <image> icon-paint;
+    in-out property <bool> has-icon-play: false;
+    in-out property <image> icon-play;
+    in-out property <bool> has-icon-terminal: false;
+    in-out property <image> icon-terminal;
+    in-out property <bool> has-icon-wallpaper: false;
+    in-out property <image> icon-wallpaper;
+    in-out property <bool> has-icon-explorer: false;
+    in-out property <image> icon-explorer;
+
+    // Real user Desktop shortcuts (up to 6 visible from %USERPROFILE%\Desktop)
+    in-out property <[DockAppItem]> desktop-apps: [];
 
     // Live tray & telemetry properties
     in-out property <string> clock-time: "12:00";
@@ -82,7 +113,7 @@ export component WrmShellWindow inherits Window {
     in-out property <bool> wifi-on: true;
     in-out property <bool> bluetooth-on: true;
     in-out property <bool> night-light-on: false;
-    in-out property <float> wrm-ram-mb: 24.0;
+    in-out property <float> wrm-ram-mb: 18.0;
     in-out property <float> sys-ram-used-mb: 4096.0;
     in-out property <float> sys-ram-total-mb: 16384.0;
     in-out property <float> cpu-percent: 3.5;
@@ -136,6 +167,7 @@ export component WrmShellWindow inherits Window {
     callback toggle-bluetooth();
     callback toggle-night-light();
     callback toggle-auto-hide();
+    callback toggle-fullscreen();
     callback trim-ram-now();
     callback enable-service-shield();
     callback restore-service-shield();
@@ -170,13 +202,19 @@ export component WrmShellWindow inherits Window {
     callback player-open();
     callback player-toggle();
 
-    // Main Windows-style Desktop Surface
+    // Main Windows 11 Desktop Surface
     Rectangle {
         width: 100%;
         height: 100%;
-        background: Theme.dark-mode
-            ? @linear-gradient(135deg, #090d16 0%, #162244 48%, #0369a1 100%)
-            : @linear-gradient(135deg, #dbeafe 0%, #93c5fd 52%, #38bdf8 100%);
+        background: #060b16;
+
+        // Embedded high-res Windows 11 Bloom wallpaper (zero blank gradient look)
+        if !has-custom-wallpaper : Image {
+            width: 100%;
+            height: 100%;
+            source: @image-url("../assets/win11_bloom.jpg");
+            image-fit: cover;
+        }
 
         if has-custom-wallpaper : Image {
             width: 100%;
@@ -185,59 +223,79 @@ export component WrmShellWindow inherits Window {
             image-fit: cover;
         }
 
-        // Desktop Shortcut Icons (All 12 integrated shortcuts always visible & preserved)
+        // Authentic Windows 11 Desktop Shortcuts (real Win32 extracted icons + Fluent SVG fallback)
         if active-view == "shell" : HorizontalLayout {
-            x: 20px;
-            y: 20px;
+            x: 18px;
+            y: 18px;
             spacing: 10px;
             alignment: start;
 
             VerticalLayout {
-                spacing: 10px;
+                spacing: 8px;
                 alignment: start;
-                DesktopShortcut { label: "Files"; badge-text: "FL"; badge-color: #eab308; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "TaskMgr"; badge-text: "TM"; badge-color: #10b981; clicked => { root.open-view("taskmgr"); } }
-                DesktopShortcut { label: "Notepad"; badge-text: "NP"; badge-color: #3b82f6; clicked => { root.open-view("notepad"); } }
-                DesktopShortcut { label: "Calc"; badge-text: "CA"; badge-color: #6366f1; clicked => { root.open-view("calc"); } }
-                DesktopShortcut { label: "Notes"; badge-text: "NT"; badge-color: #f59e0b; clicked => { root.open-view("notes"); } }
-                DesktopShortcut { label: "Settings"; badge-text: "ST"; badge-color: #64748b; clicked => { root.open-view("settings"); } }
+                DesktopShortcut { label: "Files";     has-icon: root.has-icon-files;     icon-image: root.icon-files;     icon-kind: "files";     badge-color: #fbbf24; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "TaskMgr";   has-icon: root.has-icon-taskmgr;   icon-image: root.icon-taskmgr;   icon-kind: "taskmgr";   badge-color: #34d399; clicked => { root.open-view("taskmgr"); } }
+                DesktopShortcut { label: "Notepad";   has-icon: root.has-icon-notepad;   icon-image: root.icon-notepad;   icon-kind: "notepad";   badge-color: #60a5fa; clicked => { root.open-view("notepad"); } }
+                DesktopShortcut { label: "Calc";      has-icon: root.has-icon-calc;      icon-image: root.icon-calc;      icon-kind: "calc";      badge-color: #818cf8; clicked => { root.open-view("calc"); } }
+                DesktopShortcut { label: "Notes";     has-icon: root.has-icon-notes;     icon-image: root.icon-notes;     icon-kind: "notes";     badge-color: #f59e0b; clicked => { root.open-view("notes"); } }
+                DesktopShortcut { label: "Settings";  has-icon: root.has-icon-settings;  icon-image: root.icon-settings;  icon-kind: "settings";  badge-color: #94a3b8; clicked => { root.open-view("settings"); } }
             }
 
             VerticalLayout {
-                spacing: 10px;
+                spacing: 8px;
                 alignment: start;
-                DesktopShortcut { label: "Photo"; badge-text: "PH"; badge-color: #ec4899; clicked => { root.open-view("photo"); } }
-                DesktopShortcut { label: "Paint"; badge-text: "PT"; badge-color: #8b5cf6; clicked => { root.open-view("paint"); } }
-                DesktopShortcut { label: "Player"; badge-text: "PL"; badge-color: #ef4444; clicked => { root.open-view("play"); } }
-                DesktopShortcut { label: "Terminal"; badge-text: ">_"; badge-color: #1e293b; clicked => { root.launch-terminal(); } }
-                DesktopShortcut { label: "Wallpaper"; badge-text: "WP"; badge-color: #06b6d4; clicked => { root.pick-wallpaper(); } }
-                DesktopShortcut { label: "Explorer"; badge-text: "EX"; badge-color: #0284c7; clicked => { root.launch-explorer(); } }
+                DesktopShortcut { label: "Photo";     has-icon: root.has-icon-photo;     icon-image: root.icon-photo;     icon-kind: "photo";     badge-color: #f472b6; clicked => { root.open-view("photo"); } }
+                DesktopShortcut { label: "Paint";     has-icon: root.has-icon-paint;     icon-image: root.icon-paint;     icon-kind: "paint";     badge-color: #a78bfa; clicked => { root.open-view("paint"); } }
+                DesktopShortcut { label: "Player";    has-icon: root.has-icon-play;      icon-image: root.icon-play;      icon-kind: "play";      badge-color: #f87171; clicked => { root.open-view("play"); } }
+                DesktopShortcut { label: "Terminal";  has-icon: root.has-icon-terminal;  icon-image: root.icon-terminal;  icon-kind: "terminal";  badge-color: #38bdf8; clicked => { root.launch-terminal(); } }
+                DesktopShortcut { label: "Wallpaper"; has-icon: root.has-icon-wallpaper; icon-image: root.icon-wallpaper; icon-kind: "wallpaper"; badge-color: #22d3ee; clicked => { root.pick-wallpaper(); } }
+                DesktopShortcut { label: "Explorer";  has-icon: root.has-icon-explorer;  icon-image: root.icon-explorer;  icon-kind: "explorer";  badge-color: #0ea5e9; clicked => { root.launch-explorer(); } }
+            }
+
+            // Column 3: User's real Windows Desktop shortcuts with their authentic icons
+            if root.desktop-apps.length > 0 : VerticalLayout {
+                spacing: 8px;
+                alignment: start;
+                for dapp in root.desktop-apps : DesktopShortcut {
+                    label: dapp.name;
+                    has-icon: dapp.has-icon;
+                    icon-image: dapp.icon-image;
+                    icon-kind: "app";
+                    badge-color: dapp.color;
+                    clicked => { root.launch-dock-app(dapp.path); }
+                }
             }
         }
 
-        // Subtle Desktop Top-Right Status Badge (RAM + Auto-Hide cue)
+        // Subtle Desktop Top-Right Status Badge (RAM + Fullscreen Shell toggle)
         if active-view == "shell" : GlassIsland {
             x: parent.width - self.width - 18px;
             y: 16px;
-            height: 30px;
-            width: 310px;
+            height: 32px;
+            width: 344px;
             HorizontalLayout {
                 padding-left: 12px;
-                padding-right: 12px;
+                padding-right: 6px;
                 spacing: 8px;
                 alignment: space-between;
                 Text {
-                    text: root.safe-try-mode ? "WRM Beta 5 (--try)" : "WRM Beta 5";
+                    text: root.safe-try-mode ? "WRM Beta 6 (--try)" : "WRM Beta 6";
                     font-size: 11px;
                     font-weight: 700;
                     color: Theme.accent;
                     vertical-alignment: center;
                 }
                 Text {
-                    text: "RAM " + Math.round(root.wrm-ram-mb) + " MB • " + (root.auto-hide-dock ? "Hover bottom for dock" : "Dock Pinned");
+                    text: "RAM " + Math.round(root.wrm-ram-mb) + " MB";
                     font-size: 11px;
                     color: Theme.text-secondary;
                     vertical-alignment: center;
+                }
+                PillButton {
+                    label: root.shell-fullscreen ? "Window" : "Full";
+                    height: 22px;
+                    min-width: 52px;
+                    clicked => { root.toggle-fullscreen(); }
                 }
             }
         }
@@ -321,7 +379,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Dynamic Center Pill Expanded Panel (OTP 1-click copy, Music Waveform, Focus Timer, AI Quota Rings, Stash)
+        // Dynamic Center Pill Expanded Panel
         if pill-open : GlassIsland {
             width: 470px;
             height: 360px;
@@ -339,7 +397,6 @@ export component WrmShellWindow inherits Window {
                     PillButton { label: "Close"; height: 26px; clicked => { root.pill-open = false; } }
                 }
 
-                // 2FA / Login OTP 1-Click Copy Banner
                 if root.detected-otp != "" : Rectangle {
                     height: 44px;
                     border-radius: Theme.radius-md;
@@ -355,7 +412,6 @@ export component WrmShellWindow inherits Window {
                     }
                 }
 
-                // Now Playing & Live Waveform
                 Rectangle {
                     height: 62px;
                     border-radius: Theme.radius-md;
@@ -380,7 +436,6 @@ export component WrmShellWindow inherits Window {
                     }
                 }
 
-                // Focus Timer & Quick Presets
                 Rectangle {
                     height: 52px;
                     border-radius: Theme.radius-md;
@@ -401,7 +456,6 @@ export component WrmShellWindow inherits Window {
                     }
                 }
 
-                // AI Plan Quota Rings + Screenshot / Clip Stash
                 Text { text: "Coder AI Quotas & Quick Stash"; font-size: 12px; font-weight: 700; color: Theme.text-secondary; }
                 HorizontalLayout {
                     spacing: 8px;
@@ -423,7 +477,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Live Alt+Tab / Window Switcher Overlay (Alt+Q / Ctrl+Alt+Tab / Dock Switch Button)
+        // Live Window Switcher Overlay (Alt+Q / Ctrl+Alt+Tab / Dock Switch Button)
         if switcher-open : Rectangle {
             width: 100%;
             height: 100%;
@@ -599,7 +653,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Control Center Flyout (ShellExperienceHost.exe replacement)
+        // Control Center Flyout
         if control-center-open : GlassIsland {
             width: 368px;
             height: 416px;
@@ -668,7 +722,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Clipboard History & Symbol Picker Flyout (Win + V / Win + .)
+        // Clipboard History & Symbol Picker Flyout
         if clipboard-open : GlassIsland {
             width: 330px;
             height: 360px;
@@ -710,7 +764,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Screen Clipper Overlay Notice (PrintScreen / Win + Shift + S)
+        // Screen Clipper Overlay Notice
         if clipper-open : GlassIsland {
             width: 380px;
             height: 120px;
@@ -749,7 +803,7 @@ export component WrmShellWindow inherits Window {
             opacity: 0.7;
         }
 
-        // Floating Glass Islands Dock (Smooth-inspired 3-island architecture with Auto-Hide Glide)
+        // Floating Glass Islands Dock (Windows 11 Start Logo + Native Icons + Dynamic Pill + Tray)
         Rectangle {
             width: parent.width - 28px;
             height: 58px;
@@ -763,7 +817,7 @@ export component WrmShellWindow inherits Window {
                 spacing: 10px;
                 alignment: space-between;
 
-                // Island 1: Start & App Dock Island
+                // Island 1: Windows 11 Start Orb + Native Extracted App Icons + Pinned Dock Apps
                 GlassIsland {
                     height: 56px;
                     HorizontalLayout {
@@ -772,29 +826,31 @@ export component WrmShellWindow inherits Window {
                         spacing: 4px;
                         alignment: start;
 
-                        PillButton { label: "Start"; primary: true; height: 34px; clicked => { root.open-launcher(); } }
-                        IconButton { badge-text: "FL"; badge-color: #eab308; tooltip: "Files"; active: root.active-view == "files"; clicked => { root.open-view("files"); } }
-                        IconButton { badge-text: "TM"; badge-color: #10b981; tooltip: "TaskMgr"; active: root.active-view == "taskmgr"; clicked => { root.open-view("taskmgr"); } }
-                        IconButton { badge-text: "NP"; badge-color: #3b82f6; tooltip: "Notepad"; active: root.active-view == "notepad"; clicked => { root.open-view("notepad"); } }
-                        IconButton { badge-text: "CA"; badge-color: #6366f1; tooltip: "Calc"; active: root.active-view == "calc"; clicked => { root.open-view("calc"); } }
-                        IconButton { badge-text: "NT"; badge-color: #f59e0b; tooltip: "Notes"; active: root.active-view == "notes"; clicked => { root.open-view("notes"); } }
-                        IconButton { badge-text: "PH"; badge-color: #ec4899; tooltip: "Photo"; active: root.active-view == "photo"; clicked => { root.open-view("photo"); } }
-                        IconButton { badge-text: "PT"; badge-color: #8b5cf6; tooltip: "Paint"; active: root.active-view == "paint"; clicked => { root.open-view("paint"); } }
-                        IconButton { badge-text: "PL"; badge-color: #ef4444; tooltip: "Player"; active: root.active-view == "play"; clicked => { root.open-view("play"); } }
-                        IconButton { badge-text: "ST"; badge-color: #64748b; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.open-view("settings"); } }
+                        Win11StartLogo { active: root.launcher-open; clicked => { root.open-launcher(); } }
+                        IconButton { has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #fbbf24; tooltip: "Files";    active: root.active-view == "files";    clicked => { root.open-view("files"); } }
+                        IconButton { has-icon: root.has-icon-taskmgr;  icon-image: root.icon-taskmgr;  icon-kind: "taskmgr";  badge-color: #34d399; tooltip: "TaskMgr";  active: root.active-view == "taskmgr";  clicked => { root.open-view("taskmgr"); } }
+                        IconButton { has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #60a5fa; tooltip: "Notepad";  active: root.active-view == "notepad";  clicked => { root.open-view("notepad"); } }
+                        IconButton { has-icon: root.has-icon-calc;     icon-image: root.icon-calc;     icon-kind: "calc";     badge-color: #818cf8; tooltip: "Calc";     active: root.active-view == "calc";     clicked => { root.open-view("calc"); } }
+                        IconButton { has-icon: root.has-icon-notes;    icon-image: root.icon-notes;    icon-kind: "notes";    badge-color: #f59e0b; tooltip: "Notes";    active: root.active-view == "notes";    clicked => { root.open-view("notes"); } }
+                        IconButton { has-icon: root.has-icon-photo;    icon-image: root.icon-photo;    icon-kind: "photo";    badge-color: #f472b6; tooltip: "Photo";    active: root.active-view == "photo";    clicked => { root.open-view("photo"); } }
+                        IconButton { has-icon: root.has-icon-paint;    icon-image: root.icon-paint;    icon-kind: "paint";    badge-color: #a78bfa; tooltip: "Paint";    active: root.active-view == "paint";    clicked => { root.open-view("paint"); } }
+                        IconButton { has-icon: root.has-icon-play;     icon-image: root.icon-play;     icon-kind: "play";     badge-color: #f87171; tooltip: "Player";   active: root.active-view == "play";     clicked => { root.open-view("play"); } }
+                        IconButton { has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #94a3b8; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.open-view("settings"); } }
 
                         for dapp in root.dock-apps : IconButton {
-                            badge-text: dapp.badge;
+                            has-icon: dapp.has-icon;
+                            icon-image: dapp.icon-image;
+                            icon-kind: "app";
                             badge-color: dapp.color;
                             tooltip: dapp.name;
                             clicked => { root.launch-dock-app(dapp.path); }
                         }
 
-                        IconButton { badge-text: "+"; badge-color: Theme.accent; tooltip: "Add App to Dock"; clicked => { root.add-dock-app(); } }
+                        IconButton { has-icon: false; icon-kind: "plus"; badge-color: Theme.accent; tooltip: "Add App to Dock"; clicked => { root.add-dock-app(); } }
                     }
                 }
 
-                // Island 2: Dynamic Center Pill (Music wave / Focus timer / 2FA OTP / AI Quotas)
+                // Island 2: Dynamic Center Pill
                 GlassIsland {
                     height: 50px;
                     min-width: 190px;

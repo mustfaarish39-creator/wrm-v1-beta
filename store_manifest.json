@@ -1,7 +1,7 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.5",
+  "version": "1.0.0-beta.6",
   "section": "projects",
   "category": "Projects",
   "type": "project",
@@ -23,6 +23,6 @@
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta5-win64.zip",
+  "bundle": "WRM-v1-Beta6-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

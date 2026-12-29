@@ -62,22 +62,140 @@ fn to_dock_models(apps: &[config::DockApp]) -> ModelRc<DockAppItem> {
     let items: Vec<DockAppItem> = apps
         .iter()
         .map(|a| {
-            let badge: String = a
-                .name
-                .chars()
-                .filter(|c| c.is_alphanumeric())
-                .take(2)
-                .collect::<String>()
-                .to_uppercase();
+            let icon = win32::extract_file_icon(&a.path);
             DockAppItem {
                 name: a.name.clone().into(),
-                badge: if badge.is_empty() { "AP".into() } else { badge.into() },
                 path: a.path.clone().into(),
-                color: slint::Color::from_argb_u8(255, 14, 165, 233),
+                has_icon: icon.is_some(),
+                icon_image: icon.unwrap_or_default(),
+                color: slint::Color::from_argb_u8(255, 56, 189, 248),
             }
         })
         .collect();
     ModelRc::from(Rc::new(VecModel::from(items)))
+}
+
+fn first_icon(candidates: &[(&str, Option<i32>)]) -> Option<slint::Image> {
+    for &(path, idx) in candidates {
+        if let Some(i) = idx {
+            if let Some(img) = win32::extract_indexed_icon(path, i) {
+                return Some(img);
+            }
+        } else if std::path::Path::new(path).exists() {
+            if let Some(img) = win32::extract_file_icon(path) {
+                return Some(img);
+            }
+        }
+    }
+    None
+}
+
+fn load_builtin_windows_icons(ui: &WrmShellWindow) {
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\imageres.dll", Some(3)),
+        (r"C:\Windows\explorer.exe", None),
+    ]) {
+        ui.set_icon_files(img);
+        ui.set_has_icon_files(true);
+    }
+    if let Some(img) = first_icon(&[(r"C:\Windows\System32\taskmgr.exe", None)]) {
+        ui.set_icon_taskmgr(img);
+        ui.set_has_icon_taskmgr(true);
+    }
+    if let Some(img) = first_icon(&[(r"C:\Windows\System32\notepad.exe", None)]) {
+        ui.set_icon_notepad(img);
+        ui.set_has_icon_notepad(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\calc.exe", None),
+        (r"C:\Windows\System32\win32calc.exe", None),
+        (r"C:\Windows\System32\shell32.dll", Some(21)),
+    ]) {
+        ui.set_icon_calc(img);
+        ui.set_has_icon_calc(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\imageres.dll", Some(19)),
+        (r"C:\Windows\System32\shell32.dll", Some(70)),
+    ]) {
+        ui.set_icon_notes(img);
+        ui.set_has_icon_notes(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\control.exe", None),
+        (r"C:\Windows\System32\imageres.dll", Some(109)),
+    ]) {
+        ui.set_icon_settings(img);
+        ui.set_has_icon_settings(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\imageres.dll", Some(67)),
+        (r"C:\Windows\System32\shell32.dll", Some(127)),
+    ]) {
+        ui.set_icon_photo(img);
+        ui.set_has_icon_photo(true);
+    }
+    if let Some(img) = first_icon(&[(r"C:\Windows\System32\mspaint.exe", None)]) {
+        ui.set_icon_paint(img);
+        ui.set_has_icon_paint(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Program Files (x86)\Windows Media Player\wmplayer.exe", None),
+        (r"C:\Program Files\Windows Media Player\wmplayer.exe", None),
+        (r"C:\Windows\System32\imageres.dll", Some(103)),
+    ]) {
+        ui.set_icon_play(img);
+        ui.set_has_icon_play(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", None),
+        (r"C:\Windows\System32\cmd.exe", None),
+    ]) {
+        ui.set_icon_terminal(img);
+        ui.set_has_icon_terminal(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\desk.cpl", Some(0)),
+        (r"C:\Windows\System32\imageres.dll", Some(105)),
+    ]) {
+        ui.set_icon_wallpaper(img);
+        ui.set_has_icon_wallpaper(true);
+    }
+    if let Some(img) = first_icon(&[(r"C:\Windows\explorer.exe", None)]) {
+        ui.set_icon_explorer(img);
+        ui.set_has_icon_explorer(true);
+    }
+}
+
+fn load_desktop_shortcuts(ui: &WrmShellWindow) {
+    let mut list = Vec::new();
+    if let Some(desktop) = dirs::desktop_dir() {
+        if let Ok(entries) = std::fs::read_dir(desktop) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                let name = p
+                    .file_stem()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default();
+                if name.is_empty() || name.eq_ignore_ascii_case("desktop") {
+                    continue;
+                }
+                let path_str = p.display().to_string();
+                let icon = win32::extract_file_icon(&path_str);
+                list.push(DockAppItem {
+                    name: name.into(),
+                    path: path_str.into(),
+                    has_icon: icon.is_some(),
+                    icon_image: icon.unwrap_or_default(),
+                    color: slint::Color::from_argb_u8(255, 96, 165, 250),
+                });
+                if list.len() >= 6 {
+                    break;
+                }
+            }
+        }
+    }
+    ui.set_desktop_apps(ModelRc::from(Rc::new(VecModel::from(list))));
 }
 
 fn populate_files(ui: &WrmShellWindow, dir: &std::path::Path) {
@@ -269,6 +387,9 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     ui.set_auto_hide_dock(settings.auto_hide_dock);
     ui.set_safe_try_mode(is_try_mode);
+    ui.set_shell_fullscreen(!is_try_mode);
+    load_builtin_windows_icons(&ui);
+    load_desktop_shortcuts(&ui);
     ui.set_dock_apps(to_dock_models(&settings.dock_apps));
 
     let current_dir = Rc::new(RefCell::new(
@@ -288,8 +409,12 @@ fn main() -> Result<(), slint::PlatformError> {
         .collect::<Vec<_>>();
     ui.set_ai_quotas(ModelRc::from(Rc::new(VecModel::from(quotas))));
 
-    // Load saved wallpaper if present + adaptive accent
-    if let Some(ref wp) = settings.wallpaper_path {
+    // Load saved custom wallpaper OR real Windows desktop wallpaper (falls back to embedded Win11 Bloom)
+    let active_wp = settings
+        .wallpaper_path
+        .clone()
+        .or_else(win32::get_windows_wallpaper_path);
+    if let Some(ref wp) = active_wp {
         let wp_path = std::path::Path::new(wp);
         if let Ok(img) = slint::Image::load_from_path(wp_path) {
             ui.set_wallpaper_image(img);
@@ -302,6 +427,7 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
     }
+    win32::trim_working_set();
 
     // Apply initial CLI route lazily
     match &mode {
@@ -361,6 +487,17 @@ fn main() -> Result<(), slint::PlatformError> {
             let mut s = config::load_settings();
             s.auto_hide_dock = next;
             config::save_settings(&s);
+        }
+    });
+
+    let ui_weak = ui.as_weak();
+    ui.on_toggle_fullscreen(move || {
+        if let Some(ui) = ui_weak.upgrade() {
+            let next = !ui.get_shell_fullscreen();
+            ui.set_shell_fullscreen(next);
+            if let Some(hwnd) = win32::find_wrm_hwnd() {
+                win32::set_borderless_fullscreen(hwnd, next);
+            }
         }
     });
 
@@ -826,6 +963,9 @@ fn main() -> Result<(), slint::PlatformError> {
                 *cached_hwnd.borrow_mut() = Some(hwnd);
                 if !*backdrop_applied.borrow() {
                     win32::apply_glass_backdrop(hwnd, ui.global::<Theme>().get_dark_mode());
+                    if ui.get_shell_fullscreen() {
+                        win32::set_borderless_fullscreen(hwnd, true);
+                    }
                     *backdrop_applied.borrow_mut() = true;
                 }
             }

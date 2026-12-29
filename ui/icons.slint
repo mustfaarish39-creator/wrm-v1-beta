@@ -7,41 +7,136 @@ export component GlassIsland inherits Rectangle {
     border-color: Theme.island-border;
 }
 
+export component Win11StartLogo inherits Rectangle {
+    in property <bool> active: false;
+    callback clicked;
+
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: touch.pressed
+        ? Theme.accent-soft
+        : (touch.has-hover || active ? Theme.surface-hover : transparent);
+    animate background { duration: 120ms; }
+
+    // Iconic Windows 11 4-pane blue Fluent logo
+    Rectangle {
+        x: (parent.width - 20px) / 2;
+        y: (parent.height - 20px) / 2;
+        width: 20px;
+        height: 20px;
+        Rectangle { x: 0px;  y: 0px;  width: 9px; height: 9px; border-radius: 1.5px; background: #38bdf8; }
+        Rectangle { x: 11px; y: 0px;  width: 9px; height: 9px; border-radius: 1.5px; background: #60a5fa; }
+        Rectangle { x: 0px;  y: 11px; width: 9px; height: 9px; border-radius: 1.5px; background: #0ea5e9; }
+        Rectangle { x: 11px; y: 11px; width: 9px; height: 9px; border-radius: 1.5px; background: #0284c7; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component FluentFallbackGlyph inherits Rectangle {
+    in property <string> kind: "app";
+    in property <color> tint: #38bdf8;
+    in property <length> glyph-size: 24px;
+
+    width: glyph-size;
+    height: glyph-size;
+
+    if kind == "files" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 5C3 3.9 3.9 3 5 3H9.6C10.2 3 10.8 3.3 11.2 3.8L12.4 5.5H19C20.1 5.5 21 6.4 21 7.5V18.5C21 19.6 20.1 20.5 19 20.5H5C3.9 20.5 3 19.6 3 18.5V5Z";
+    }
+    if kind == "taskmgr" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 13H7.5L10 6L13.5 18L16.5 11L18.5 13H21V15H17.6L16.6 14L13.3 21L10 10L8.4 15H3V13Z";
+    }
+    if kind == "notepad" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M5 3H15L19 7V21H5V3ZM8 10H16V12H8V10ZM8 14H16V16H8V14ZM8 18H13V20H8V18Z";
+    }
+    if kind == "calc" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M5 2H19C20.1 2 21 2.9 21 4V20C21 21.1 20.1 22 19 22H5C3.9 22 3 21.1 3 20V4C3 2.9 3.9 2 5 2ZM7 5V9H17V5H7ZM7 12V14H10V12H7ZM11 12V14H14V12H11ZM15 12V14H17V12H15ZM7 16V18H10V16H7ZM11 16V18H14V16H11ZM15 16V19H17V16H15Z";
+    }
+    if kind == "notes" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M4 3H20V16L15 21H4V3ZM7 7H17V9H7V7ZM7 11H17V13H7V11ZM14 15V19.2L18.2 15H14Z";
+    }
+    if kind == "photo" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4ZM6 17H18L14 11.5L11 15.5L9 13L6 17ZM8.5 10C9.6 10 10.5 9.1 10.5 8C10.5 6.9 9.6 6 8.5 6C7.4 6 6.5 6.9 6.5 8C6.5 9.1 7.4 10 8.5 10Z";
+    }
+    if kind == "paint" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M12 2C6.5 2 2 6 2 11C2 14.3 4.7 17 8 17H10.5C11.3 17 12 17.7 12 18.5C12 19.9 13.1 21 14.5 21C18.6 21 22 16.9 22 11.5C22 6.2 17.5 2 12 2ZM7 10C6.2 10 5.5 9.3 5.5 8.5C5.5 7.7 6.2 7 7 7C7.8 7 8.5 7.7 8.5 8.5C8.5 9.3 7.8 10 7 10ZM11.5 7C10.7 7 10 6.3 10 5.5C10 4.7 10.7 4 11.5 4C12.3 4 13 4.7 13 5.5C13 6.3 12.3 7 11.5 7ZM16.5 10C15.7 10 15 9.3 15 8.5C15 7.7 15.7 7 16.5 7C17.3 7 18 7.7 18 8.5C18 9.3 17.3 10 16.5 10Z";
+    }
+    if kind == "play" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM10 16.5V7.5L16.5 12L10 16.5Z";
+    }
+    if kind == "settings" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M19.14 12.94C19.18 12.64 19.2 12.33 19.2 12C19.2 11.67 19.18 11.36 19.13 11.06L21.16 9.48C21.34 9.34 21.39 9.07 21.28 8.87L19.36 5.55C19.24 5.33 18.99 5.26 18.77 5.33L16.38 6.29C15.88 5.91 15.35 5.59 14.76 5.35L14.4 2.81C14.36 2.57 14.16 2.4 13.92 2.4H10.08C9.84 2.4 9.64 2.57 9.6 2.81L9.24 5.35C8.65 5.59 8.12 5.92 7.62 6.29L5.23 5.33C5.01 5.25 4.76 5.33 4.64 5.55L2.72 8.87C2.6 9.09 2.66 9.34 2.84 9.48L4.87 11.06C4.82 11.36 4.8 11.68 4.8 12C4.8 12.32 4.82 12.64 4.87 12.94L2.84 14.52C2.66 14.66 2.61 14.93 2.72 15.13L4.64 18.45C4.76 18.67 5.01 18.74 5.23 18.67L7.62 17.71C8.12 18.09 8.65 18.41 9.24 18.65L9.6 21.19C9.64 21.43 9.84 21.6 10.08 21.6H13.92C14.16 21.6 14.36 21.43 14.4 21.19L14.76 18.65C15.35 18.41 15.88 18.09 16.38 17.71L18.77 18.67C18.99 18.75 19.24 18.67 19.36 18.45L21.28 15.13C21.4 14.91 21.34 14.66 21.16 14.52L19.14 12.94ZM12 15.6C10.02 15.6 8.4 13.98 8.4 12C8.4 10.02 10.02 8.4 12 8.4C13.98 8.4 15.6 10.02 15.6 12C15.6 13.98 13.98 15.6 12 15.6Z";
+    }
+    if kind == "terminal" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 4H21C22.1 4 23 4.9 23 6V18C23 19.1 22.1 20 21 20H3C1.9 20 1 19.1 1 18V6C1 4.9 1.9 4 3 4ZM6 9L10.5 12L6 15V17L12.5 12.7V11.3L6 7V9ZM12 15H18V17H12V15Z";
+    }
+    if kind == "wallpaper" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 4H21C22.1 4 23 4.9 23 6V16C23 17.1 22.1 18 21 18H14V20H17V22H7V20H10V18H3C1.9 18 1 17.1 1 16V6C1 4.9 1.9 4 3 4ZM5 15H19L15 9.5L12 13.5L9.5 10.5L5 15Z";
+    }
+    if kind == "explorer" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 5H10L12 7H21C22.1 7 23 7.9 23 9V18C23 19.1 22.1 20 21 20H3C1.9 20 1 19.1 1 18V7C1 5.9 1.9 5 3 5Z";
+    }
+    if kind == "plus" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M11 5H13V11H19V13H13V19H11V13H5V11H11V5Z";
+    }
+    if kind == "app" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M4 4H11V11H4V4ZM13 4H20V11H13V4ZM4 13H11V20H4V13ZM13 13H20V20H13V13Z";
+    }
+}
+
 export component IconButton inherits Rectangle {
-    in property <string> badge-text: "A";
-    in property <color> badge-color: #2563eb;
+    in property <bool> has-icon: false;
+    in property <image> icon-image;
+    in property <string> icon-kind: "app";
+    in property <color> badge-color: #38bdf8;
     in property <string> tooltip;
     in property <bool> active: false;
     callback clicked;
 
     width: 40px;
     height: 42px;
-    border-radius: 11px;
+    border-radius: 10px;
     background: touch.pressed
         ? Theme.accent-soft
         : (touch.has-hover || active ? Theme.surface-hover : transparent);
-    animate background { duration: 130ms; }
+    animate background { duration: 120ms; }
 
-    Rectangle {
-        x: (parent.width - 30px) / 2;
-        y: touch.has-hover ? 3px : 6px;
-        width: 30px;
-        height: 30px;
-        border-radius: 9px;
-        background: root.badge-color;
-        border-width: 1px;
-        border-color: #ffffff38;
-        animate y { duration: 140ms; easing: ease-out; }
+    if has-icon : Image {
+        x: (parent.width - 26px) / 2;
+        y: touch.has-hover ? 4px : 7px;
+        width: 26px;
+        height: 26px;
+        source: root.icon-image;
+        image-fit: contain;
+        animate y { duration: 130ms; easing: ease-out; }
+    }
 
-        Text {
-            text: root.badge-text;
-            font-family: Theme.font-ui;
-            font-size: 12px;
-            font-weight: 800;
-            color: #ffffff;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+    if !has-icon : FluentFallbackGlyph {
+        x: (parent.width - 22px) / 2;
+        y: touch.has-hover ? 6px : 9px;
+        glyph-size: 22px;
+        kind: root.icon-kind;
+        tint: root.badge-color;
+        animate y { duration: 130ms; easing: ease-out; }
     }
 
     if active : Rectangle {
@@ -61,15 +156,19 @@ export component IconButton inherits Rectangle {
 
 export component DesktopShortcut inherits Rectangle {
     in property <string> label;
-    in property <string> badge-text: "A";
-    in property <color> badge-color: #2563eb;
+    in property <bool> has-icon: false;
+    in property <image> icon-image;
+    in property <string> icon-kind: "app";
+    in property <color> badge-color: #38bdf8;
     callback clicked;
 
-    width: 84px;
-    height: 86px;
-    border-radius: 12px;
-    background: touch.pressed ? #ffffff33 : (touch.has-hover ? #ffffff20 : transparent);
-    animate background { duration: 130ms; }
+    width: 82px;
+    height: 82px;
+    border-radius: 10px;
+    background: touch.pressed ? #ffffff36 : (touch.has-hover ? #ffffff22 : transparent);
+    border-width: touch.has-hover ? 1px : 0px;
+    border-color: #ffffff30;
+    animate background { duration: 120ms; }
 
     VerticalLayout {
         padding: 6px;
@@ -78,23 +177,16 @@ export component DesktopShortcut inherits Rectangle {
 
         HorizontalLayout {
             alignment: center;
-            Rectangle {
-                width: 44px;
-                height: 44px;
-                border-radius: 13px;
-                background: root.badge-color;
-                border-width: 1px;
-                border-color: #ffffff44;
-
-                Text {
-                    text: root.badge-text;
-                    font-family: Theme.font-ui;
-                    font-size: 15px;
-                    font-weight: 800;
-                    color: #ffffff;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
+            if has-icon : Image {
+                width: 38px;
+                height: 38px;
+                source: root.icon-image;
+                image-fit: contain;
+            }
+            if !has-icon : FluentFallbackGlyph {
+                glyph-size: 36px;
+                kind: root.icon-kind;
+                tint: root.badge-color;
             }
         }
 
@@ -102,8 +194,8 @@ export component DesktopShortcut inherits Rectangle {
             text: root.label;
             font-family: Theme.font-ui;
             font-size: 11.5px;
-            font-weight: 600;
-            color: #f8fafc;
+            font-weight: 500;
+            color: #ffffff;
             horizontal-alignment: center;
             overflow: elide;
         }

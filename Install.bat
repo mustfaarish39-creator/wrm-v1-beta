@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title WRM v1 Beta 5 - Installer & Service RAM Shield
+title WRM v1 Beta 6 - Installer & Service RAM Shield
 
 :: Self-elevate to Administrator via UAC
 net session >nul 2>&1
@@ -16,7 +16,7 @@ set "DATA_DIR=%APPDATA%\WRM"
 set "BACKUP_REG=%DATA_DIR%\registry_backup.reg"
 
 echo ============================================================
-echo     WRM v1 Beta 5 (Windows Replacement + Service Shield)
+echo     WRM v1 Beta 6 (Windows Replacement + Service Shield)
 echo ============================================================
 echo.
 
@@ -45,7 +45,7 @@ if not exist "%BACKUP_REG%" (
     reg export "HKCU\Software\Classes" "%DATA_DIR%\classes_backup.reg" /y >nul 2>&1
     (
         echo Windows Registry Editor Version 5.00
-        echo ; WRM v1 Beta 5 backup saved on %DATE% %TIME%
+        echo ; WRM v1 Beta 6 backup saved on %DATE% %TIME%
     ) > "%BACKUP_REG%"
 )
 
@@ -73,13 +73,13 @@ if exist "%INSTALL_DIR%\Enable-Service-Shield.ps1" (
 
 echo.
 echo ============================================================
-echo   WRM v1 Beta 5 installed to: %INSTALL_DIR%\WRM.exe
+echo   WRM v1 Beta 6 installed to: %INSTALL_DIR%\WRM.exe
 echo   Old Windows Services backed up ^& stopped to save RAM!
 echo   Emergency Recovery Key  : Ctrl + Alt + Shift + E
 echo   To restore Explorer ^& Services: Run Uninstall.bat anytime!
 echo ============================================================
 echo.
-set /p RESTART="Sign out now to switch desktop to WRM v1 Beta 5? (Y/N): "
+set /p RESTART="Sign out now to switch desktop to WRM v1 Beta 6? (Y/N): "
 if /I "%RESTART%"=="Y" shutdown /l
 pause
 exit /b 0
