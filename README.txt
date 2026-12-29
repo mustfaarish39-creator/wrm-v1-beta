@@ -1,5 +1,5 @@
 ================================================================
-  WRM v1 Beta 6 - Windows Replacement Manager / Minimal Shell
+  WRM v1 Beta 7 - Windows Replacement Manager / Minimal Shell
   By M Networks Global (Projects Release)
 ================================================================
 

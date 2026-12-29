@@ -2,10 +2,10 @@ use std::path::PathBuf;
 use std::fs;
 use serde::{Deserialize, Serialize};
 
-pub const APP_VERSION: &str = "WRM v1 Beta 6";
+pub const APP_VERSION: &str = "WRM v1 Beta 7";
 
-fn default_true() -> bool {
-    true
+fn default_false() -> bool {
+    false
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,7 +21,7 @@ pub struct WrmSettings {
     pub wallpaper_path: Option<String>,
     #[serde(default)]
     pub accent_hex: Option<String>,
-    #[serde(default = "default_true")]
+    #[serde(default = "default_false")]
     pub auto_hide_dock: bool,
     pub dock_apps: Vec<DockApp>,
     pub clipboard_max_items: usize,
@@ -37,7 +37,7 @@ impl Default for WrmSettings {
             dark_mode: true,
             wallpaper_path: None,
             accent_hex: None,
-            auto_hide_dock: true,
+            auto_hide_dock: false,
             dock_apps: Vec::new(),
             clipboard_max_items: 50,
             clipboard_max_bytes: 15 * 1024 * 1024, // 15 MB cap

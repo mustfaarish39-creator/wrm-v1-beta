@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 
 export component GlassIsland inherits Rectangle {
-    border-radius: Theme.radius-island;
+    border-radius: Theme.radius-lg;
     background: Theme.island-bg;
     border-width: 1px;
     border-color: Theme.island-border;
@@ -13,27 +13,68 @@ export component Win11StartLogo inherits Rectangle {
 
     width: 38px;
     height: 38px;
-    border-radius: 10px;
+    border-radius: 6px;
     background: touch.pressed
-        ? Theme.accent-soft
+        ? #ffffff22
         : (touch.has-hover || active ? Theme.surface-hover : transparent);
-    animate background { duration: 120ms; }
+    animate background { duration: 100ms; }
 
-    // Iconic Windows 11 4-pane blue Fluent logo
+    // Authentic Windows 11 4-pane blue Fluent Start icon
     Rectangle {
         x: (parent.width - 20px) / 2;
         y: (parent.height - 20px) / 2;
         width: 20px;
         height: 20px;
-        Rectangle { x: 0px;  y: 0px;  width: 9px; height: 9px; border-radius: 1.5px; background: #38bdf8; }
-        Rectangle { x: 11px; y: 0px;  width: 9px; height: 9px; border-radius: 1.5px; background: #60a5fa; }
-        Rectangle { x: 0px;  y: 11px; width: 9px; height: 9px; border-radius: 1.5px; background: #0ea5e9; }
-        Rectangle { x: 11px; y: 11px; width: 9px; height: 9px; border-radius: 1.5px; background: #0284c7; }
+        Rectangle { x: 0px;  y: 0px;  width: 9.2px; height: 9.2px; border-radius: 1px; background: #60cdff; }
+        Rectangle { x: 10.8px; y: 0px;  width: 9.2px; height: 9.2px; border-radius: 1px; background: #4cc2ff; }
+        Rectangle { x: 0px;  y: 10.8px; width: 9.2px; height: 9.2px; border-radius: 1px; background: #26a9f4; }
+        Rectangle { x: 10.8px; y: 10.8px; width: 9.2px; height: 9.2px; border-radius: 1px; background: #0078d4; }
     }
 
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+}
+
+export component TrayVectorIcon inherits Rectangle {
+    in property <string> kind: "wifi";
+    in property <color> tint: Theme.text-primary;
+    in property <length> icon-size: 16px;
+    width: icon-size;
+    height: icon-size;
+
+    if kind == "search" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M10.5 3C6.36 3 3 6.36 3 10.5C3 14.64 6.36 18 10.5 18C12.23 18 13.82 17.41 15.09 16.42L19.79 21.12L21.21 19.71L16.51 15.01C17.45 13.75 18 12.19 18 10.5C18 6.36 14.64 3 10.5 3ZM10.5 5C13.54 5 16 7.46 16 10.5C16 13.54 13.54 16 10.5 16C7.46 16 5 13.54 5 10.5C5 7.46 7.46 5 10.5 5Z";
+    }
+    if kind == "taskview" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 5H15V15H3V5ZM5 7V13H13V7H5ZM17 9H21V19H9V17H19V9H17Z";
+    }
+    if kind == "wifi" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M12 18.5C11.17 18.5 10.5 19.17 10.5 20C10.5 20.83 11.17 21.5 12 21.5C12.83 21.5 13.5 20.83 13.5 20C13.5 19.17 12.83 18.5 12 18.5ZM12 14C9.79 14 7.79 14.9 6.34 16.34L7.76 17.76C8.84 16.67 10.34 16 12 16C13.66 16 15.16 16.67 16.24 17.76L17.66 16.34C16.21 14.9 14.21 14 12 14ZM12 9.5C8.55 9.5 5.42 10.9 3.16 13.16L4.58 14.58C6.48 12.68 9.1 11.5 12 11.5C14.9 11.5 17.52 12.68 19.42 14.58L20.84 13.16C18.58 10.9 15.45 9.5 12 9.5ZM12 5C7.31 5 3.06 6.9 0 10L1.42 11.42C4.12 8.72 7.86 7 12 7C16.14 7 19.88 8.72 22.58 11.42L24 10C20.94 6.9 16.69 5 12 5Z";
+    }
+    if kind == "volume" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M3 9V15H7L12 20V4L7 9H3ZM16.5 12C16.5 10.23 15.48 8.71 14 7.97V16.02C15.48 15.29 16.5 13.77 16.5 12ZM14 3.23V5.29C16.89 6.15 19 8.83 19 12C19 15.17 16.89 17.85 14 18.71V20.77C18.01 19.86 21 16.28 21 12C21 7.72 18.01 4.14 14 3.23Z";
+    }
+    if kind == "battery" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M2 7H19C20.1 7 21 7.9 21 9V10H23V14H21V15C21 16.1 20.1 17 19 17H2C0.9 17 0 16.1 0 15V9C0 7.9 0.9 7 2 7ZM2 9V15H17V9H2Z";
+    }
+    if kind == "chevron" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M7.41 15.41L12 10.83L16.59 15.41L18 14L12 8L6 14L7.41 15.41Z";
+    }
+    if kind == "clipboard" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M19 3H14.82C14.4 1.84 13.3 1 12 1C10.7 1 9.6 1.84 9.18 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM12 3C12.55 3 13 3.45 13 4C13 4.55 12.55 5 12 5C11.45 5 11 4.55 11 4C11 3.45 11.45 3 12 3ZM7 7H17V9H7V7ZM7 11H17V13H7V11ZM7 15H14V17H7V15Z";
+    }
+    if kind == "power" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M13 3H11V13H13V3ZM17.83 5.17L16.41 6.59C17.99 7.86 19 9.81 19 12C19 15.87 15.87 19 12 19C8.13 19 5 15.87 5 12C5 9.81 6.01 7.86 7.58 6.58L6.17 5.17C4.23 6.82 3 9.26 3 12C3 16.97 7.03 21 12 21C16.97 21 21 16.97 21 12C21 9.26 19.77 6.82 17.83 5.17Z";
     }
 }
 
@@ -45,6 +86,14 @@ export component FluentFallbackGlyph inherits Rectangle {
     width: glyph-size;
     height: glyph-size;
 
+    if kind == "thispc" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M2 4H22C23.1 4 24 4.9 24 6V16C24 17.1 23.1 18 22 18H14V20H17V22H7V20H10V18H2C0.9 18 0 17.1 0 16V6C0 4.9 0.9 4 2 4ZM2 6V16H22V6H2Z";
+    }
+    if kind == "recycle" : Path {
+        width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
+        commands: "M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM19 4H15.5L14.5 3H9.5L8.5 4H5V6H19V4Z";
+    }
     if kind == "files" : Path {
         width: 100%; height: 100%; viewbox-x: 0; viewbox-y: 0; viewbox-width: 24; viewbox-height: 24; fill: root.tint;
         commands: "M3 5C3 3.9 3.9 3 5 3H9.6C10.2 3 10.8 3.3 11.2 3.8L12.4 5.5H19C20.1 5.5 21 6.4 21 7.5V18.5C21 19.6 20.1 20.5 19 20.5H5C3.9 20.5 3 19.6 3 18.5V5Z";
@@ -107,40 +156,40 @@ export component IconButton inherits Rectangle {
     in property <bool> has-icon: false;
     in property <image> icon-image;
     in property <string> icon-kind: "app";
-    in property <color> badge-color: #38bdf8;
+    in property <color> badge-color: #60cdff;
     in property <string> tooltip;
     in property <bool> active: false;
     callback clicked;
 
-    width: 40px;
-    height: 42px;
-    border-radius: 10px;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
     background: touch.pressed
-        ? Theme.accent-soft
+        ? #ffffff20
         : (touch.has-hover || active ? Theme.surface-hover : transparent);
-    animate background { duration: 120ms; }
+    animate background { duration: 100ms; }
 
     if has-icon : Image {
-        x: (parent.width - 26px) / 2;
-        y: touch.has-hover ? 4px : 7px;
-        width: 26px;
-        height: 26px;
+        x: (parent.width - 24px) / 2;
+        y: touch.has-hover ? 5px : 7px;
+        width: 24px;
+        height: 24px;
         source: root.icon-image;
         image-fit: contain;
-        animate y { duration: 130ms; easing: ease-out; }
+        animate y { duration: 120ms; easing: ease-out; }
     }
 
     if !has-icon : FluentFallbackGlyph {
         x: (parent.width - 22px) / 2;
-        y: touch.has-hover ? 6px : 9px;
+        y: touch.has-hover ? 6px : 8px;
         glyph-size: 22px;
         kind: root.icon-kind;
         tint: root.badge-color;
-        animate y { duration: 130ms; easing: ease-out; }
+        animate y { duration: 120ms; easing: ease-out; }
     }
 
     if active : Rectangle {
-        y: parent.height - 4px;
+        y: parent.height - 3px;
         x: (parent.width - 14px) / 2;
         width: 14px;
         height: 3px;
@@ -154,37 +203,75 @@ export component IconButton inherits Rectangle {
     }
 }
 
-export component DesktopShortcut inherits Rectangle {
+export component StartGridTile inherits Rectangle {
     in property <string> label;
     in property <bool> has-icon: false;
     in property <image> icon-image;
     in property <string> icon-kind: "app";
-    in property <color> badge-color: #38bdf8;
+    in property <color> badge-color: #60cdff;
     callback clicked;
 
-    width: 82px;
-    height: 82px;
-    border-radius: 10px;
-    background: touch.pressed ? #ffffff36 : (touch.has-hover ? #ffffff22 : transparent);
-    border-width: touch.has-hover ? 1px : 0px;
-    border-color: #ffffff30;
-    animate background { duration: 120ms; }
+    width: 84px;
+    height: 76px;
+    border-radius: 6px;
+    background: touch.pressed ? #ffffff22 : (touch.has-hover ? Theme.surface-hover : transparent);
+    animate background { duration: 100ms; }
 
     VerticalLayout {
         padding: 6px;
         spacing: 5px;
         alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            if has-icon : Image { width: 30px; height: 30px; source: root.icon-image; image-fit: contain; }
+            if !has-icon : FluentFallbackGlyph { glyph-size: 28px; kind: root.icon-kind; tint: root.badge-color; }
+        }
+        Text {
+            text: root.label;
+            font-size: 11px;
+            color: Theme.text-primary;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component DesktopShortcut inherits Rectangle {
+    in property <string> label;
+    in property <bool> has-icon: false;
+    in property <image> icon-image;
+    in property <string> icon-kind: "app";
+    in property <color> badge-color: #60cdff;
+    callback clicked;
+
+    width: 78px;
+    height: 78px;
+    border-radius: 6px;
+    background: touch.pressed ? #ffffff2e : (touch.has-hover ? #ffffff1a : transparent);
+    border-width: touch.has-hover ? 1px : 0px;
+    border-color: #ffffff28;
+    animate background { duration: 100ms; }
+
+    VerticalLayout {
+        padding: 5px;
+        spacing: 4px;
+        alignment: center;
 
         HorizontalLayout {
             alignment: center;
             if has-icon : Image {
-                width: 38px;
-                height: 38px;
+                width: 36px;
+                height: 36px;
                 source: root.icon-image;
                 image-fit: contain;
             }
             if !has-icon : FluentFallbackGlyph {
-                glyph-size: 36px;
+                glyph-size: 34px;
                 kind: root.icon-kind;
                 tint: root.badge-color;
             }
@@ -193,7 +280,7 @@ export component DesktopShortcut inherits Rectangle {
         Text {
             text: root.label;
             font-family: Theme.font-ui;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 500;
             color: #ffffff;
             horizontal-alignment: center;
@@ -213,24 +300,24 @@ export component PillButton inherits Rectangle {
     in property <bool> danger: false;
     callback clicked;
 
-    height: 32px;
-    min-width: 58px;
-    border-radius: Theme.radius-pill;
+    height: 30px;
+    min-width: 52px;
+    border-radius: Theme.radius-sm;
     background: primary
-        ? (touch.has-hover ? #0ea5e9 : Theme.accent)
-        : (danger ? (touch.has-hover ? #ef4444 : #dc2626cc) : (touch.has-hover ? Theme.surface-hover : Theme.surface));
+        ? (touch.has-hover ? #4cc2ff : #0078d4)
+        : (danger ? (touch.has-hover ? #ef4444 : #c50f1fcc) : (touch.has-hover ? Theme.surface-hover : Theme.surface));
     border-width: primary || danger ? 0px : 1px;
     border-color: Theme.border;
-    animate background { duration: 120ms; }
+    animate background { duration: 100ms; }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: 11px;
+        padding-right: 11px;
         alignment: center;
         Text {
             text: label;
             font-family: Theme.font-ui;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
             color: (primary || danger) ? #ffffff : Theme.text-primary;
             vertical-alignment: center;

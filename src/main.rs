@@ -20,6 +20,7 @@ enum LaunchMode {
     Shell { try_mode: bool },
     Guard(u32),
     Restore,
+    SmokeShot(String),
     Launcher,
     Files(Option<String>),
     TaskMgr,
@@ -39,6 +40,7 @@ fn parse_args() -> LaunchMode {
     match flag {
         "--restore" => LaunchMode::Restore,
         "--guard" => LaunchMode::Guard(arg.and_then(|p| p.parse::<u32>().ok()).unwrap_or(0)),
+        "--smoke-shot" => LaunchMode::SmokeShot(arg.unwrap_or_else(|| "dist/smoke".to_string())),
         "--try" => LaunchMode::Shell { try_mode: true },
         "--launcher" => LaunchMode::Launcher,
         "--files" => LaunchMode::Files(arg),
@@ -91,6 +93,20 @@ fn first_icon(candidates: &[(&str, Option<i32>)]) -> Option<slint::Image> {
 }
 
 fn load_builtin_windows_icons(ui: &WrmShellWindow) {
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\shell32.dll", Some(15)),
+        (r"C:\Windows\System32\imageres.dll", Some(104)),
+    ]) {
+        ui.set_icon_thispc(img);
+        ui.set_has_icon_thispc(true);
+    }
+    if let Some(img) = first_icon(&[
+        (r"C:\Windows\System32\shell32.dll", Some(31)),
+        (r"C:\Windows\System32\imageres.dll", Some(50)),
+    ]) {
+        ui.set_icon_recycle(img);
+        ui.set_has_icon_recycle(true);
+    }
     if let Some(img) = first_icon(&[
         (r"C:\Windows\System32\imageres.dll", Some(3)),
         (r"C:\Windows\explorer.exe", None),
@@ -1014,13 +1030,13 @@ fn main() -> Result<(), slint::PlatformError> {
         }
 
         // Every ~2s (~11 ticks): zero-allocation Win32 telemetry & clock (skip heavy refresh while hidden!)
-        if sub_tick % 11 == 0 {
+        if sub_tick == 1 || sub_tick % 11 == 0 {
             let dock_visible_or_app =
                 !ui.get_auto_hide_dock() || ui.get_dock_revealed() || ui.get_active_view() != "shell";
             if dock_visible_or_app {
                 let now = chrono::Local::now();
-                ui.set_clock_time(now.format("%H:%M").to_string().into());
-                ui.set_clock_date(now.format("%b %d, %Y").to_string().into());
+                ui.set_clock_time(now.format("%l:%M %p").to_string().trim().into());
+                ui.set_clock_date(now.format("%m/%d/%Y").to_string().into());
 
                 let mem = win32::sample_light_telemetry();
                 let cpu = win32::sample_cpu_percent_light(&mut prev_idle, &mut prev_total);
@@ -1056,6 +1072,74 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         });
     });
+
+    if let LaunchMode::SmokeShot(ref out_dir) = mode {
+        ui.set_auto_hide_dock(false);
+        ui.set_dock_revealed(true);
+        ui.set_shell_fullscreen(false);
+        let out_path = PathBuf::from(out_dir);
+        let _ = std::fs::create_dir_all(&out_path);
+
+        let w1 = ui.as_weak();
+        let d1 = out_path.clone();
+        slint::Timer::single_shot(Duration::from_millis(900), move || {
+            if let Some(ui) = w1.upgrade() {
+                if let Ok(snap) = ui.window().take_snapshot() {
+                    if let Some(img) = image::RgbaImage::from_raw(
+                        snap.width(),
+                        snap.height(),
+                        snap.as_bytes().to_vec(),
+                    ) {
+                        let _ = img.save(d1.join("desktop.png"));
+                    }
+                }
+                let mem = win32::sample_light_telemetry();
+                let _ = std::fs::write(
+                    d1.join("smoke_ram.txt"),
+                    format!(
+                        "wrm_ram_mb={:.2}\nsys_ram_used_mb={:.1}\nsys_ram_total_mb={:.1}\n",
+                        mem.wrm_ram_mb, mem.sys_ram_used_mb, mem.sys_ram_total_mb
+                    ),
+                );
+                ui.set_launcher_open(true);
+            }
+        });
+
+        let w2 = ui.as_weak();
+        let d2 = out_path.clone();
+        slint::Timer::single_shot(Duration::from_millis(1500), move || {
+            if let Some(ui) = w2.upgrade() {
+                if let Ok(snap) = ui.window().take_snapshot() {
+                    if let Some(img) = image::RgbaImage::from_raw(
+                        snap.width(),
+                        snap.height(),
+                        snap.as_bytes().to_vec(),
+                    ) {
+                        let _ = img.save(d2.join("start_menu.png"));
+                    }
+                }
+                ui.set_launcher_open(false);
+                ui.set_control_center_open(true);
+            }
+        });
+
+        let w3 = ui.as_weak();
+        let d3 = out_path;
+        slint::Timer::single_shot(Duration::from_millis(2000), move || {
+            if let Some(ui) = w3.upgrade() {
+                if let Ok(snap) = ui.window().take_snapshot() {
+                    if let Some(img) = image::RgbaImage::from_raw(
+                        snap.width(),
+                        snap.height(),
+                        snap.as_bytes().to_vec(),
+                    ) {
+                        let _ = img.save(d3.join("quick_settings.png"));
+                    }
+                }
+            }
+            let _ = slint::quit_event_loop();
+        });
+    }
 
     let run_res = ui.run();
     if matches!(mode, LaunchMode::Shell { try_mode: false }) {
