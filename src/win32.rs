@@ -13,6 +13,7 @@ pub enum HotkeyAction {
     SymbolPicker,      // Win + .
     ScreenClipper,     // PrintScreen / Win + Shift + S
     Terminal,          // Win + Enter
+    WindowSwitcher,    // Alt + Q / Ctrl+Alt+Tab
     EmergencyExplorer, // Ctrl + Alt + Shift + E
 }
 
@@ -158,7 +159,7 @@ pub fn spawn_global_hotkey_listener(on_action: impl Fn(HotkeyAction) + Send + 's
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VK_ESCAPE, VK_RETURN,
-        VK_SNAPSHOT, VK_SPACE,
+        VK_SNAPSHOT, VK_SPACE, VK_TAB,
     };
     use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY};
 
@@ -172,6 +173,8 @@ pub fn spawn_global_hotkey_listener(on_action: impl Fn(HotkeyAction) + Send + 's
         let _ = RegisterHotKey(none, 6, MOD_WIN | MOD_NOREPEAT, 0xBE); // VK_OEM_PERIOD
         let _ = RegisterHotKey(none, 7, MOD_NOREPEAT, VK_SNAPSHOT.0 as u32);
         let _ = RegisterHotKey(none, 8, MOD_WIN | MOD_NOREPEAT, VK_RETURN.0 as u32);
+        let _ = RegisterHotKey(none, 9, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_TAB.0 as u32);
+        let _ = RegisterHotKey(none, 10, MOD_ALT | MOD_NOREPEAT, 'Q' as u32);
         // Emergency Recovery: Ctrl + Alt + Shift + E -> C:\Windows\explorer.exe
         let _ = RegisterHotKey(none, 99, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'E' as u32);
 
@@ -187,6 +190,7 @@ pub fn spawn_global_hotkey_listener(on_action: impl Fn(HotkeyAction) + Send + 's
                     6 => on_action(HotkeyAction::SymbolPicker),
                     7 => on_action(HotkeyAction::ScreenClipper),
                     8 => on_action(HotkeyAction::Terminal),
+                    9 | 10 => on_action(HotkeyAction::WindowSwitcher),
                     99 => {
                         launch_explorer_emergency();
                         on_action(HotkeyAction::EmergencyExplorer);
@@ -223,7 +227,7 @@ pub fn set_master_volume(level: f32) {
 #[cfg(not(windows))]
 pub fn set_master_volume(_level: f32) {}
 
-/// Adjusts monitor brightness (0.0..=1.0) via DXVA2 / WMI fallback.
+/// Adjusts monitor brightness (0.0..=1.0) via WMI fallback.
 pub fn set_screen_brightness(level: f32) {
     let pct = (level.clamp(0.05, 1.0) * 100.0).round() as u32;
     #[cfg(windows)]
@@ -240,4 +244,208 @@ pub fn set_screen_brightness(level: f32) {
     {
         let _ = pct;
     }
+}
+
+/// Zero-allocation telemetry snapshot for the resident dock.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LightTelemetry {
+    pub wrm_ram_mb: f32,
+    pub sys_ram_used_mb: f32,
+    pub sys_ram_total_mb: f32,
+}
+
+#[cfg(windows)]
+pub fn sample_light_telemetry() -> LightTelemetry {
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    use windows::Win32::System::Threading::GetCurrentProcess;
+
+    let mut out = LightTelemetry::default();
+    unsafe {
+        let mut mem_status = MEMORYSTATUSEX {
+            dwLength: core::mem::size_of::<MEMORYSTATUSEX>() as u32,
+            ..Default::default()
+        };
+        if GlobalMemoryStatusEx(&mut mem_status).is_ok() {
+            let total = (mem_status.ullTotalPhys as f64) / (1024.0 * 1024.0);
+            let avail = (mem_status.ullAvailPhys as f64) / (1024.0 * 1024.0);
+            out.sys_ram_total_mb = total as f32;
+            out.sys_ram_used_mb = (total - avail).max(0.0) as f32;
+        }
+        let mut pmc = PROCESS_MEMORY_COUNTERS {
+            cb: core::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+            ..Default::default()
+        };
+        if GetProcessMemoryInfo(GetCurrentProcess(), &mut pmc, pmc.cb).is_ok() {
+            out.wrm_ram_mb = (pmc.WorkingSetSize as f64 / (1024.0 * 1024.0)) as f32;
+        }
+    }
+    out
+}
+
+#[cfg(not(windows))]
+pub fn sample_light_telemetry() -> LightTelemetry {
+    LightTelemetry {
+        wrm_ram_mb: 24.0,
+        sys_ram_used_mb: 4096.0,
+        sys_ram_total_mb: 16384.0,
+    }
+}
+
+/// Immediately trims cold physical memory pages from WRM's working set when auto-hidden or closing views.
+#[cfg(windows)]
+pub fn trim_working_set() {
+    use windows::Win32::System::ProcessStatus::EmptyWorkingSet;
+    use windows::Win32::System::Threading::GetCurrentProcess;
+    unsafe {
+        let _ = EmptyWorkingSet(GetCurrentProcess());
+    }
+}
+
+#[cfg(not(windows))]
+pub fn trim_working_set() {}
+
+/// Brings a selected window to the foreground for Alt+Tab / Window Switcher.
+#[cfg(windows)]
+pub fn focus_window_hwnd(hwnd_raw: isize) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE,
+    };
+    unsafe {
+        let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+        let _ = SetForegroundWindow(hwnd);
+    }
+}
+
+#[cfg(not(windows))]
+pub fn focus_window_hwnd(_hwnd_raw: isize) {}
+
+/// Requests clean close on a selected window.
+#[cfg(windows)]
+pub fn close_window_hwnd(hwnd_raw: isize) {
+    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+    unsafe {
+        let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+        let _ = PostMessageW(hwnd, WM_CLOSE, WPARAM(0), LPARAM(0));
+    }
+}
+
+#[cfg(not(windows))]
+pub fn close_window_hwnd(_hwnd_raw: isize) {}
+
+/// Spawns tiny `<1 MB` crash-guard companion process (`WRM.exe --guard <pid>`)
+/// so if WRM ever exits unexpectedly without `--quit`, Windows `explorer.exe` is restored automatically.
+pub fn spawn_crash_guard() {
+    #[cfg(windows)]
+    {
+        if let Ok(exe) = std::env::current_exe() {
+            let pid = std::process::id().to_string();
+            let _ = Command::new(exe).args(["--guard", &pid]).spawn();
+        }
+    }
+}
+
+#[cfg(windows)]
+pub fn run_guard_loop(parent_pid: u32) {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
+    };
+    let flag = crate::config::data_dir().join("clean_exit.flag");
+    let _ = std::fs::remove_file(&flag);
+    unsafe {
+        if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, parent_pid) {
+            let _ = WaitForSingleObject(handle, INFINITE);
+            let _ = CloseHandle(handle);
+        }
+    }
+    if flag.exists() {
+        let _ = std::fs::remove_file(&flag);
+    } else {
+        launch_explorer_emergency();
+    }
+}
+
+#[cfg(not(windows))]
+pub fn run_guard_loop(_parent_pid: u32) {}
+
+#[cfg(windows)]
+pub fn find_wrm_hwnd() -> Option<isize> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
+    let wide: Vec<u16> = "WRM v1 Beta 3\0".encode_utf16().collect();
+    unsafe {
+        FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
+            .ok()
+            .filter(|h| !h.0.is_null())
+            .map(|h| h.0 as isize)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn find_wrm_hwnd() -> Option<isize> {
+    None
+}
+
+#[cfg(windows)]
+pub fn cursor_in_bottom_dock_zone(hwnd_raw: isize, band_px: i32) -> bool {
+    use windows::Win32::Foundation::{HWND, POINT, RECT};
+    use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetWindowRect};
+    unsafe {
+        let mut pt = POINT::default();
+        let mut rc = RECT::default();
+        if GetCursorPos(&mut pt).is_ok()
+            && GetWindowRect(HWND(hwnd_raw as *mut core::ffi::c_void), &mut rc).is_ok()
+        {
+            return pt.x >= rc.left
+                && pt.x <= rc.right
+                && pt.y >= (rc.bottom - band_px)
+                && pt.y <= (rc.bottom + 4);
+        }
+    }
+    false
+}
+
+#[cfg(not(windows))]
+pub fn cursor_in_bottom_dock_zone(_hwnd_raw: isize, _band_px: i32) -> bool {
+    false
+}
+
+#[cfg(windows)]
+pub fn sample_cpu_percent_light(prev_idle: &mut u64, prev_total: &mut u64) -> f32 {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::GetSystemTimes;
+
+    #[inline]
+    fn to_u64(ft: FILETIME) -> u64 {
+        ((ft.dwHighDateTime as u64) << 32) | (ft.dwLowDateTime as u64)
+    }
+
+    unsafe {
+        let (mut idle, mut kernel, mut user) =
+            (FILETIME::default(), FILETIME::default(), FILETIME::default());
+        if GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)).is_ok() {
+            let idle_u = to_u64(idle);
+            let total_u = to_u64(kernel).saturating_add(to_u64(user));
+            let d_idle = idle_u.saturating_sub(*prev_idle);
+            let d_total = total_u.saturating_sub(*prev_total);
+            *prev_idle = idle_u;
+            *prev_total = total_u;
+            if d_total > 0 {
+                let busy = d_total.saturating_sub(d_idle) as f64;
+                return ((busy / d_total as f64) * 100.0).clamp(0.0, 100.0) as f32;
+            }
+        }
+    }
+    0.0
+}
+
+#[cfg(not(windows))]
+pub fn sample_cpu_percent_light(_prev_idle: &mut u64, _prev_total: &mut u64) -> f32 {
+    3.5
 }

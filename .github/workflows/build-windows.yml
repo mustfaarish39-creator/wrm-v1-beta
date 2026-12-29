@@ -1,4 +1,4 @@
-name: Build WRM v1 Beta (Windows x64)
+name: Build WRM v1 Beta 3 (Windows x64)
 
 on:
   workflow_dispatch:
@@ -21,10 +21,10 @@ jobs:
       - name: Cargo cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Build WRM.exe (Release, +crt-static, LTO, stripped)
+      - name: Build WRM.exe (Release, +crt-static, Fat LTO, opt-level z, stripped)
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Assemble dist/WRM-v1-Beta-win64.zip
+      - name: Assemble dist/WRM-v1-Beta3-win64.zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist\bundle | Out-Null
@@ -34,10 +34,10 @@ jobs:
           if (Test-Path "OPTIMIZE WINDOW") {
             Copy-Item -Recurse "OPTIMIZE WINDOW" "dist\bundle\OPTIMIZE WINDOW"
           }
-          Compress-Archive -Path dist\bundle\* -DestinationPath dist\WRM-v1-Beta-win64.zip -Force
+          Compress-Archive -Path dist\bundle\* -DestinationPath dist\WRM-v1-Beta3-win64.zip -Force
 
-      - name: Upload WRM-v1-Beta-win64.zip artifact
+      - name: Upload WRM-v1-Beta3-win64.zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WRM-v1-Beta-win64
-          path: dist\WRM-v1-Beta-win64.zip
+          name: WRM-v1-Beta3-win64
+          path: dist\WRM-v1-Beta3-win64.zip

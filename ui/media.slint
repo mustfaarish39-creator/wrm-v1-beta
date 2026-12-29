@@ -4,23 +4,37 @@ import { AppHeader } from "apps.slint";
 
 export component PhotoViewerView inherits Rectangle {
     in-out property <string> current-file: "No image opened";
+    in-out property <bool> has-image: false;
+    in-out property <image> preview-image;
+    callback open-photo();
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
         AppHeader { title: "Gallery & Image Viewer"; subtitle: root.current-file + " (PNG, JPG, WEBP, GIF, BMP)"; close-requested => { root.close-requested(); } }
         VerticalLayout {
-            padding: 20px;
-            spacing: 12px;
+            padding: 16px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 8px;
+                PillButton { label: "Open Image"; primary: true; height: 28px; clicked => { root.open-photo(); } }
+            }
             Rectangle {
                 border-radius: Theme.radius-md;
                 background: Theme.surface;
                 border-width: 1px;
                 border-color: Theme.border;
-                VerticalLayout {
+                clip: true;
+                if has-image : Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.preview-image;
+                    image-fit: contain;
+                }
+                if !has-image : VerticalLayout {
                     padding: 24px;
                     alignment: center;
-                    Text { text: "Hardware-accelerated viewer with zoom/pan, bottom filmstrip, rotate/crop/resize, and EXIF drawer (src/media/photo.rs)."; font-size: 13px; color: Theme.text-secondary; horizontal-alignment: center; }
+                    Text { text: "Click 'Open Image' to load PNG/JPG/WEBP/GIF/BMP on demand (freed automatically when closed)."; font-size: 13px; color: Theme.text-secondary; horizontal-alignment: center; }
                 }
             }
         }
@@ -62,12 +76,15 @@ export component PaintView inherits Rectangle {
 
 export component PlayerView inherits Rectangle {
     in-out property <bool> playing: false;
+    in-out property <string> current-track: "No media loaded";
     in-out property <string> speed-label: "1.0×";
+    callback open-media();
+    callback toggle-play();
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
-        AppHeader { title: "WRM Media Player"; subtitle: "Windows Media Foundation (mfplay.dll)"; close-requested => { root.close-requested(); } }
+        AppHeader { title: "WRM Media Player"; subtitle: "Windows Media Foundation (mfplay.dll) • Synced to Dynamic Pill"; close-requested => { root.close-requested(); } }
         VerticalLayout {
             padding: 20px;
             spacing: 14px;
@@ -79,13 +96,16 @@ export component PlayerView inherits Rectangle {
                 border-color: Theme.border;
                 VerticalLayout {
                     alignment: center;
-                    Text { text: playing ? "Playing via Media Foundation" : "Open an MP3, WAV, MP4, or MKV with --play <file>"; color: #e2e8f0; font-size: 14px; horizontal-alignment: center; }
+                    spacing: 8px;
+                    Text { text: root.current-track; color: #f8fafc; font-size: 16px; font-weight: 700; horizontal-alignment: center; }
+                    Text { text: playing ? "Playing via Media Foundation — Live wave in Dynamic Pill" : "Open MP3, WAV, MP4, or MKV"; color: #94a3b8; font-size: 13px; horizontal-alignment: center; }
                 }
             }
             HorizontalLayout {
                 spacing: 10px;
                 alignment: center;
-                PillButton { label: playing ? "Pause" : "Play"; primary: true; clicked => { root.playing = !root.playing; } }
+                PillButton { label: "Open Media"; clicked => { root.open-media(); } }
+                PillButton { label: playing ? "Pause" : "Play"; primary: true; clicked => { root.toggle-play(); } }
                 PillButton { label: "Speed " + root.speed-label; clicked => { root.speed-label = root.speed-label == "1.0×" ? "1.5×" : (root.speed-label == "1.5×" ? "2.0×" : "1.0×"); } }
             }
         }

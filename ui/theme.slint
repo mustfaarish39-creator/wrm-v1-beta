@@ -1,20 +1,24 @@
 export global Theme {
     in-out property <bool> dark-mode: true;
-    in-out property <string> version: "WRM v1 Beta 2";
+    in-out property <string> version: "WRM v1 Beta 3";
+    in-out property <color> adaptive-accent: #38bdf8;
+    in-out property <color> adaptive-tint: #0f172a;
 
-    out property <color> bg: dark-mode ? #0e1116e6 : #f4f6fae8;
-    out property <color> surface: dark-mode ? #161b22cc : #ffffffd9;
-    out property <color> surface-strong: dark-mode ? #1c232ef2 : #fffffff2;
-    out property <color> surface-hover: dark-mode ? #242c38dd : #e8edf5dd;
-    out property <color> border: dark-mode ? #ffffff1f : #0f172a1c;
-    out property <color> border-strong: dark-mode ? #ffffff33 : #0f172a2e;
+    out property <color> bg: dark-mode ? #0b0f17eb : #f3f6fceb;
+    out property <color> surface: dark-mode ? #151c28cc : #ffffffd9;
+    out property <color> surface-strong: dark-mode ? #18202ef2 : #fffffff5;
+    out property <color> surface-hover: dark-mode ? #253042e6 : #e4ebf5eb;
+    out property <color> island-bg: dark-mode ? #111827d8 : #ffffffde;
+    out property <color> island-border: dark-mode ? #ffffff2c : #0f172a22;
+    out property <color> border: dark-mode ? #ffffff1e : #0f172a1c;
+    out property <color> border-strong: dark-mode ? #ffffff38 : #0f172a30;
 
-    out property <color> text-primary: dark-mode ? #f0f4f8 : #0f172a;
-    out property <color> text-secondary: dark-mode ? #9fb0c5 : #475569;
-    out property <color> text-muted: dark-mode ? #6d7f96 : #64748b;
+    out property <color> text-primary: dark-mode ? #f1f5f9 : #0f172a;
+    out property <color> text-secondary: dark-mode ? #9fb1c7 : #475569;
+    out property <color> text-muted: dark-mode ? #6e8099 : #64748b;
 
-    out property <color> accent: dark-mode ? #38bdf8 : #0284c7;
-    out property <color> accent-soft: dark-mode ? #0c4a6e88 : #e0f2fe;
+    out property <color> accent: adaptive-accent;
+    out property <color> accent-soft: dark-mode ? #0c4a6e8c : #dbeafe;
     out property <color> success: dark-mode ? #34d399 : #059669;
     out property <color> warning: dark-mode ? #fbbf24 : #d97706;
     out property <color> danger: dark-mode ? #f87171 : #dc2626;
@@ -24,5 +28,6 @@ export global Theme {
     out property <length> radius-sm: 8px;
     out property <length> radius-md: 12px;
     out property <length> radius-lg: 18px;
+    out property <length> radius-island: 22px;
     out property <length> radius-pill: 999px;
 }

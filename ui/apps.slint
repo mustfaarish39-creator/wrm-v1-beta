@@ -1,6 +1,20 @@
 import { Theme } from "theme.slint";
 import { PillButton } from "icons.slint";
 
+export struct FileRowItem {
+    name: string,
+    path: string,
+    is-dir: bool,
+    size-label: string,
+}
+
+export struct ProcessRowItem {
+    pid: int,
+    name: string,
+    ram-label: string,
+    cpu-label: string,
+}
+
 export component AppHeader inherits Rectangle {
     in property <string> title;
     in property <string> subtitle;
@@ -15,28 +29,35 @@ export component AppHeader inherits Rectangle {
         padding-left: 18px;
         padding-right: 12px;
         spacing: 12px;
+        alignment: space-between;
         VerticalLayout {
             alignment: center;
             Text { text: title; font-size: 15px; font-weight: 700; color: Theme.text-primary; }
-            if subtitle != "" : Text { text: subtitle; font-size: 11px; color: Theme.text-secondary; }
+            if subtitle != "" : Text { text: subtitle; font-size: 11px; color: Theme.text-secondary; overflow: elide; }
         }
         PillButton { label: "Back to Desktop"; height: 30px; clicked => { root.close-requested(); } }
     }
 }
 
 export component FileManagerView inherits Rectangle {
+    in-out property <string> current-path: "Home";
+    in-out property <string> search-query: "";
+    in-out property <bool> grid-view: false;
+    in property <[FileRowItem]> entries: [];
+    callback navigate-favorite(string);
+    callback open-entry(string, bool);
+    callback search-files(string);
+    callback go-up();
     callback close-requested;
     background: Theme.bg;
-    in-out property <string> current-path: "Home";
-    in-out property <bool> grid-view: false;
 
     VerticalLayout {
-        AppHeader { title: "Files"; subtitle: root.current-path; close-requested => { root.close-requested(); } }
+        AppHeader { title: "Files (Lazy On-Demand)"; subtitle: root.current-path; close-requested => { root.close-requested(); } }
         HorizontalLayout {
             spacing: 12px;
             padding: 16px;
             Rectangle {
-                width: 210px;
+                width: 196px;
                 border-radius: Theme.radius-md;
                 background: Theme.surface;
                 border-width: 1px;
@@ -45,11 +66,12 @@ export component FileManagerView inherits Rectangle {
                     padding: 12px;
                     spacing: 6px;
                     Text { text: "Favorites"; font-size: 12px; font-weight: 700; color: Theme.text-muted; }
-                    for fav in ["Home", "Desktop", "Downloads", "Documents", "Pictures", "Drives"] : PillButton {
+                    for fav in ["Home", "Desktop", "Downloads", "Documents", "Pictures"] : PillButton {
                         label: fav;
                         primary: root.current-path == fav;
-                        clicked => { root.current-path = fav; }
+                        clicked => { root.navigate-favorite(fav); }
                     }
+                    PillButton { label: "Up One Level"; clicked => { root.go-up(); } }
                 }
             }
             Rectangle {
@@ -58,14 +80,65 @@ export component FileManagerView inherits Rectangle {
                 border-width: 1px;
                 border-color: Theme.border;
                 VerticalLayout {
-                    padding: 16px;
+                    padding: 14px;
                     spacing: 10px;
                     HorizontalLayout {
                         spacing: 8px;
-                        Text { text: "Breadcrumb: " + root.current-path; font-size: 13px; color: Theme.text-primary; vertical-alignment: center; }
-                        PillButton { label: grid-view ? "List View" : "Grid View"; height: 28px; clicked => { root.grid-view = !root.grid-view; } }
+                        Rectangle {
+                            height: 32px;
+                            border-radius: Theme.radius-sm;
+                            background: Theme.surface-strong;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                TextInput {
+                                    text <=> root.search-query;
+                                    font-size: 12.5px;
+                                    color: Theme.text-primary;
+                                    vertical-alignment: center;
+                                    accepted => { root.search-files(self.text); }
+                                }
+                            }
+                        }
+                        PillButton { label: "Search"; height: 30px; primary: true; clicked => { root.search-files(root.search-query); } }
+                        PillButton { label: grid-view ? "List" : "Grid"; height: 30px; clicked => { root.grid-view = !root.grid-view; } }
                     }
-                    Text { text: "Ready — tabbed file manager backed by src/apps/files.rs (copy, move, rename, zip/unzip, delete, thumbnails, instant folder search)."; font-size: 13px; color: Theme.text-secondary; wrap: word-wrap; }
+                    Flickable {
+                        VerticalLayout {
+                            spacing: 4px;
+                            for entry in root.entries : Rectangle {
+                                height: 34px;
+                                border-radius: Theme.radius-sm;
+                                background: row-touch.has-hover ? Theme.surface-hover : transparent;
+                                HorizontalLayout {
+                                    padding-left: 10px;
+                                    padding-right: 10px;
+                                    alignment: space-between;
+                                    Text {
+                                        text: (entry.is-dir ? "[DIR]  " : "") + entry.name;
+                                        font-size: 12.5px;
+                                        font-weight: entry.is-dir ? 700 : 400;
+                                        color: entry.is-dir ? Theme.accent : Theme.text-primary;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: entry.size-label;
+                                        font-family: Theme.font-mono;
+                                        font-size: 11px;
+                                        color: Theme.text-muted;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                row-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.open-entry(entry.path, entry.is-dir); }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -74,42 +147,54 @@ export component FileManagerView inherits Rectangle {
 
 export component TaskManagerView inherits Rectangle {
     in property <float> cpu-pct: 4.2;
-    in property <float> ram-used: 42.0;
-    in property <float> ram-total: 8192.0;
+    in property <float> wrm-ram-used: 24.0;
+    in property <float> sys-ram-used: 4096.0;
+    in property <float> sys-ram-total: 16384.0;
+    in property <[ProcessRowItem]> processes: [];
+    callback refresh-processes();
+    callback end-process(int);
+    callback trim-ram-now();
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
-        AppHeader { title: "Task & Resource Manager"; subtitle: "Real-time CPU & RAM monitor"; close-requested => { root.close-requested(); } }
+        AppHeader { title: "Task & Resource Manager"; subtitle: "Loaded on demand — freed when closed"; close-requested => { root.close-requested(); } }
         VerticalLayout {
-            padding: 18px;
-            spacing: 14px;
+            padding: 16px;
+            spacing: 12px;
             HorizontalLayout {
-                spacing: 14px;
+                spacing: 12px;
                 Rectangle {
-                    height: 110px;
+                    height: 92px;
                     border-radius: Theme.radius-md;
                     background: Theme.surface;
                     border-width: 1px;
                     border-color: Theme.border;
                     VerticalLayout {
-                        padding: 16px;
-                        Text { text: "CPU Usage"; font-size: 12px; color: Theme.text-secondary; }
-                        Text { text: Math.round(root.cpu-pct) + "%"; font-size: 32px; font-weight: 700; color: Theme.accent; }
+                        padding: 14px;
+                        Text { text: "WRM Footprint"; font-size: 11.5px; color: Theme.text-secondary; }
+                        Text { text: Math.round(root.wrm-ram-used) + " MB"; font-size: 26px; font-weight: 700; color: Theme.success; }
+                        Text { text: "Auto-trimmed when dock hides"; font-size: 10.5px; color: Theme.text-muted; }
                     }
                 }
                 Rectangle {
-                    height: 110px;
+                    height: 92px;
                     border-radius: Theme.radius-md;
                     background: Theme.surface;
                     border-width: 1px;
                     border-color: Theme.border;
                     VerticalLayout {
-                        padding: 16px;
-                        Text { text: "WRM / System RAM"; font-size: 12px; color: Theme.text-secondary; }
-                        Text { text: Math.round(root.ram-used) + " MB"; font-size: 32px; font-weight: 700; color: Theme.success; }
-                        Text { text: "Target resident shell: < 70 MB (100–150 MB active cap)"; font-size: 11px; color: Theme.text-muted; }
+                        padding: 14px;
+                        Text { text: "System RAM"; font-size: 11.5px; color: Theme.text-secondary; }
+                        Text { text: Math.round(root.sys-ram-used / 1024.0 * 10.0) / 10.0 + " / " + Math.round(root.sys-ram-total / 1024.0) + " GB"; font-size: 24px; font-weight: 700; color: Theme.accent; }
+                        Text { text: "CPU " + Math.round(root.cpu-pct) + "%"; font-size: 11px; color: Theme.text-muted; }
                     }
+                }
+                VerticalLayout {
+                    spacing: 8px;
+                    alignment: center;
+                    PillButton { label: "Refresh Processes"; primary: true; clicked => { root.refresh-processes(); } }
+                    PillButton { label: "Trim Idle RAM"; clicked => { root.trim-ram-now(); } }
                 }
             }
             Rectangle {
@@ -117,9 +202,29 @@ export component TaskManagerView inherits Rectangle {
                 background: Theme.surface;
                 border-width: 1px;
                 border-color: Theme.border;
-                VerticalLayout {
-                    padding: 16px;
-                    Text { text: "Sortable process table (Name, PID, RAM MB, CPU %) with End Task & Open File Location powered by sysinfo in src/apps/taskmgr.rs."; font-size: 13px; color: Theme.text-secondary; wrap: word-wrap; }
+                Flickable {
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 4px;
+                        for proc in root.processes : Rectangle {
+                            height: 32px;
+                            border-radius: Theme.radius-sm;
+                            background: proc-touch.has-hover ? Theme.surface-hover : transparent;
+                            proc-touch := TouchArea {}
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                spacing: 10px;
+                                alignment: space-between;
+                                Text { text: proc.name + "  (PID " + proc.pid + ")"; font-size: 12px; color: Theme.text-primary; vertical-alignment: center; overflow: elide; }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Text { text: proc.ram-label + " • " + proc.cpu-label; font-family: Theme.font-mono; font-size: 11.5px; color: Theme.text-secondary; vertical-alignment: center; }
+                                    PillButton { label: "End"; height: 24px; danger: true; clicked => { root.end-process(proc.pid); } }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -128,13 +233,22 @@ export component TaskManagerView inherits Rectangle {
 
 export component NotepadView inherits Rectangle {
     in-out property <string> buffer: "";
+    in-out property <string> current-file: "Untitled.txt";
+    callback open-file();
+    callback save-file();
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
-        AppHeader { title: "WRM Editor"; subtitle: "Tabbed code & text editor (JSON, Markdown, Rust, Python, TXT)"; close-requested => { root.close-requested(); } }
+        AppHeader { title: "WRM Editor"; subtitle: root.current-file + " • Tabbed code & text editor"; close-requested => { root.close-requested(); } }
         VerticalLayout {
             padding: 16px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 8px;
+                PillButton { label: "Open File"; primary: true; height: 28px; clicked => { root.open-file(); } }
+                PillButton { label: "Save File"; height: 28px; clicked => { root.save-file(); } }
+            }
             Rectangle {
                 border-radius: Theme.radius-md;
                 background: Theme.surface-strong;
@@ -147,6 +261,7 @@ export component NotepadView inherits Rectangle {
                         font-family: Theme.font-mono;
                         font-size: 13.5px;
                         color: Theme.text-primary;
+                        wrap: word-wrap;
                     }
                 }
             }
@@ -157,24 +272,75 @@ export component NotepadView inherits Rectangle {
 export component CalcView inherits Rectangle {
     in-out property <string> expression: "128 * 16";
     in-out property <string> result: "2048";
+    in property <string> timer-label: "00:00";
+    callback eval-expression(string);
+    callback start-timer(int);
+    callback stop-timer();
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
-        AppHeader { title: "Calculator & Timers"; subtitle: "Scientific evaluator, unit converter, stopwatch & countdown"; close-requested => { root.close-requested(); } }
+        AppHeader { title: "Calculator & Focus Timers"; subtitle: "Synced live with Dynamic Center Pill"; close-requested => { root.close-requested(); } }
         VerticalLayout {
             padding: 20px;
             spacing: 12px;
             Rectangle {
-                height: 92px;
+                height: 88px;
                 border-radius: Theme.radius-md;
                 background: Theme.surface-strong;
                 border-width: 1px;
                 border-color: Theme.border;
                 VerticalLayout {
-                    padding: 14px;
-                    Text { text: root.expression; font-family: Theme.font-mono; font-size: 15px; color: Theme.text-secondary; horizontal-alignment: right; }
-                    Text { text: root.result; font-family: Theme.font-mono; font-size: 32px; font-weight: 700; color: Theme.accent; horizontal-alignment: right; }
+                    padding: 12px;
+                    TextInput {
+                        text <=> root.expression;
+                        font-family: Theme.font-mono;
+                        font-size: 15px;
+                        color: Theme.text-secondary;
+                        horizontal-alignment: right;
+                        edited => { root.eval-expression(self.text); }
+                    }
+                    Text { text: root.result; font-family: Theme.font-mono; font-size: 30px; font-weight: 700; color: Theme.accent; horizontal-alignment: right; }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                for ch in ["7", "8", "9", "/", "4", "5", "6", "*"] : PillButton {
+                    label: ch;
+                    clicked => {
+                        root.expression = root.expression + ch;
+                        root.eval-expression(root.expression);
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                for ch in ["1", "2", "3", "-", "0", ".", "+", "="] : PillButton {
+                    label: ch;
+                    primary: ch == "=";
+                    clicked => {
+                        if ch != "=" {
+                            root.expression = root.expression + ch;
+                        }
+                        root.eval-expression(root.expression);
+                    }
+                }
+                PillButton { label: "Clear"; danger: true; clicked => { root.expression = ""; root.result = "0"; } }
+            }
+            Rectangle {
+                height: 54px;
+                border-radius: Theme.radius-md;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                HorizontalLayout {
+                    padding: 10px;
+                    spacing: 10px;
+                    Text { text: "Pill Focus Timer: " + root.timer-label; font-family: Theme.font-mono; font-size: 14px; font-weight: 700; color: Theme.text-primary; vertical-alignment: center; }
+                    PillButton { label: "5m"; height: 28px; clicked => { root.start-timer(300); } }
+                    PillButton { label: "15m"; height: 28px; clicked => { root.start-timer(900); } }
+                    PillButton { label: "25m"; height: 28px; primary: true; clicked => { root.start-timer(1500); } }
+                    PillButton { label: "Stop"; height: 28px; danger: true; clicked => { root.stop-timer(); } }
                 }
             }
         }
@@ -182,23 +348,35 @@ export component CalcView inherits Rectangle {
 }
 
 export component NotesView inherits Rectangle {
+    in-out property <string> notes-body: "[ ] Test Ctrl+Alt+Shift+E recovery shortcut\n[ ] Try Auto-Hide Floating Glass Dock\n[ ] Check OPTIMIZE WINDOW folder for safe gaming presets";
+    in-out property <string> save-status: "Auto-saved to %APPDATA%\\WRM\\notes.json";
+    callback save-notes(string);
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
-        AppHeader { title: "Sticky Notes"; subtitle: "Auto-saved to %APPDATA%\\WRM\\notes.json"; close-requested => { root.close-requested(); } }
+        AppHeader { title: "Sticky Notes"; subtitle: root.save-status; close-requested => { root.close-requested(); } }
         VerticalLayout {
             padding: 20px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 8px;
+                PillButton { label: "Save Notes"; primary: true; height: 30px; clicked => { root.save-notes(root.notes-body); } }
+            }
             Rectangle {
-                height: 180px;
+                height: 260px;
                 border-radius: Theme.radius-md;
-                background: #fef08a33;
+                background: #fef08a24;
                 border-width: 1px;
                 border-color: #fbbf2466;
                 VerticalLayout {
                     padding: 16px;
-                    Text { text: "Quick Checklist"; font-size: 15px; font-weight: 700; color: Theme.text-primary; }
-                    Text { text: "[ ] Test Ctrl+Alt+Shift+E recovery shortcut\n[ ] Run Install.bat for full Winlogon shell mode\n[ ] Check OPTIMIZE WINDOW folder for safe gaming presets"; font-size: 13px; color: Theme.text-secondary; }
+                    TextInput {
+                        text <=> root.notes-body;
+                        font-size: 13.5px;
+                        color: Theme.text-primary;
+                        wrap: word-wrap;
+                    }
                 }
             }
         }
@@ -206,19 +384,28 @@ export component NotesView inherits Rectangle {
 }
 
 export component SettingsView inherits Rectangle {
+    in-out property <bool> auto-hide-dock: true;
+    in property <bool> safe-try-mode: false;
+    callback toggle-auto-hide();
+    callback trim-ram-now();
+    callback pick-wallpaper();
+    callback reset-wallpaper();
     callback open-cpl(string);
     callback launch-explorer();
     callback close-requested;
     background: Theme.bg;
 
     VerticalLayout {
-        AppHeader { title: "Quick Settings"; subtitle: Theme.version + "  •  M Networks Global"; close-requested => { root.close-requested(); } }
+        AppHeader { title: "Quick Settings & Shell Hub"; subtitle: Theme.version + "  •  M Networks Global"; close-requested => { root.close-requested(); } }
         VerticalLayout {
             padding: 20px;
-            spacing: 14px;
+            spacing: 12px;
             HorizontalLayout {
                 spacing: 10px;
-                PillButton { label: Theme.dark-mode ? "Switch to Light Mode" : "Switch to Dark Mode"; primary: true; clicked => { Theme.dark-mode = !Theme.dark-mode; } }
+                PillButton { label: Theme.dark-mode ? "Theme: Dark" : "Theme: Light"; primary: true; clicked => { Theme.dark-mode = !Theme.dark-mode; } }
+                PillButton { label: root.auto-hide-dock ? "Dock: Auto-Hide ON" : "Dock: Pinned"; primary: root.auto-hide-dock; clicked => { root.toggle-auto-hide(); } }
+                PillButton { label: "Change Wallpaper"; clicked => { root.pick-wallpaper(); } }
+                PillButton { label: "Trim Idle RAM"; clicked => { root.trim-ram-now(); } }
                 PillButton { label: "Emergency Explorer.exe"; danger: true; clicked => { root.launch-explorer(); } }
             }
             Text { text: "Legacy Windows Control Applets"; font-size: 14px; font-weight: 700; color: Theme.text-primary; }
@@ -239,8 +426,8 @@ export component SettingsView inherits Rectangle {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 4px;
-                    Text { text: "About " + Theme.version; font-size: 14px; font-weight: 700; color: Theme.text-primary; }
-                    Text { text: "Portable single-binary Windows shell & utility suite built in Rust + Slint. User data stored dynamically in %APPDATA%\\WRM\\. Emergency recovery hotkey: Ctrl + Alt + Shift + E."; font-size: 12.5px; color: Theme.text-secondary; wrap: word-wrap; }
+                    Text { text: "About " + Theme.version + (root.safe-try-mode ? " (Safe --try Preview)" : ""); font-size: 14px; font-weight: 700; color: Theme.text-primary; }
+                    Text { text: "Floating wallpaper-tinted glass dock with cursor auto-hide, Dynamic Center Pill (OTP copy, Focus Timer, AI Quota Rings, Audio Waveform), live Alt+Tab/Alt+Q Switcher, on-demand lazy app memory + WorkingSet trim, crash-guard recovery (--guard / --restore), and full built-in suite. Emergency shortcut: Ctrl + Alt + Shift + E."; font-size: 12.5px; color: Theme.text-secondary; wrap: word-wrap; }
                 }
             }
         }

@@ -1,7 +1,11 @@
 import { Theme } from "theme.slint";
 export { Theme }
-import { IconButton, DesktopShortcut, PillButton } from "icons.slint";
-import { FileManagerView, TaskManagerView, NotepadView, CalcView, NotesView, SettingsView } from "apps.slint";
+import { GlassIsland, IconButton, DesktopShortcut, PillButton } from "icons.slint";
+import {
+    FileRowItem, ProcessRowItem,
+    FileManagerView, TaskManagerView, NotepadView, CalcView, NotesView, SettingsView
+} from "apps.slint";
+export { FileRowItem, ProcessRowItem }
 import { PhotoViewerView, PaintView, PlayerView } from "media.slint";
 
 export struct LauncherItem {
@@ -30,8 +34,20 @@ export struct DockAppItem {
     color: color,
 }
 
+export struct WindowSwitchItem {
+    hwnd-id: string,
+    title: string,
+    minimized: bool,
+}
+
+export struct AiQuotaItem {
+    provider: string,
+    pct: float,
+    label: string,
+}
+
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 2";
+    title: "WRM v1 Beta 3";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -40,9 +56,17 @@ export component WrmShellWindow inherits Window {
     in-out property <string> active-view: "shell";
     in-out property <bool> launcher-open: false;
     in-out property <bool> control-center-open: false;
-    in-out property <bool> calendar-open: false;
     in-out property <bool> clipboard-open: false;
     in-out property <bool> clipper-open: false;
+    in-out property <bool> pill-open: false;
+    in-out property <bool> switcher-open: false;
+
+    // Cursor-triggered Auto-Hide Floating Glass Dock
+    in-out property <bool> auto-hide-dock: true;
+    in-out property <bool> dock-revealed: false;
+    in-out property <bool> safe-try-mode: false;
+
+    property <bool> dock-shown: !auto-hide-dock || dock-revealed || launcher-open || pill-open || control-center-open || clipboard-open || switcher-open;
 
     // Wallpaper state
     in-out property <bool> has-custom-wallpaper: false;
@@ -58,26 +82,65 @@ export component WrmShellWindow inherits Window {
     in-out property <bool> wifi-on: true;
     in-out property <bool> bluetooth-on: true;
     in-out property <bool> night-light-on: false;
-    in-out property <float> ram-used-mb: 42.0;
-    in-out property <float> ram-total-mb: 8192.0;
-    in-out property <float> cpu-percent: 4.2;
+    in-out property <float> wrm-ram-mb: 24.0;
+    in-out property <float> sys-ram-used-mb: 4096.0;
+    in-out property <float> sys-ram-total-mb: 16384.0;
+    in-out property <float> cpu-percent: 3.5;
 
-    // Launcher / Dock / Clipboard state
+    // Dynamic Center Pill state (2FA OTP, Focus Timer, Media Wave, AI Quota Rings, Stash)
+    in-out property <string> detected-otp: "";
+    in-out property <string> timer-label: "00:00";
+    in-out property <bool> timer-running: false;
+    in-out property <bool> media-playing: false;
+    in-out property <string> media-track: "No media playing";
+    in-out property <int> wave-tick: 0;
+    in-out property <string> stash-note: "Drop / Clip ready";
+    in-out property <[AiQuotaItem]> ai-quotas: [];
+
+    // Launcher / Dock / Clipboard / Switcher / Utility Models (populated lazily on demand!)
     in-out property <string> launcher-query: "";
     in-out property <string> math-result: "";
     in-out property <[LauncherItem]> launcher-results: [];
     in-out property <[ClipboardItem]> clipboard-items: [];
     in-out property <[ToastItem]> notifications: [];
     in-out property <[DockAppItem]> dock-apps: [];
+    in-out property <[WindowSwitchItem]> switch-windows: [];
+
+    // Lazy utility states
+    in-out property <string> files-current-path: "Home";
+    in-out property <[FileRowItem]> file-entries: [];
+    in-out property <[ProcessRowItem]> process-entries: [];
+    in-out property <string> notepad-buffer: "";
+    in-out property <string> notepad-file: "Untitled.txt";
+    in-out property <string> notes-body: "[ ] Test Ctrl+Alt+Shift+E recovery\n[ ] Try Auto-Hide Floating Glass Dock\n[ ] Check OPTIMIZE WINDOW presets";
+    in-out property <string> notes-status: "Auto-saved to %APPDATA%\\WRM\\notes.json";
+    in-out property <string> calc-expression: "128 * 16";
+    in-out property <string> calc-result: "2048";
+    in-out property <string> photo-file: "No image opened";
+    in-out property <bool> photo-has-image: false;
+    in-out property <image> photo-image;
 
     // Callbacks handled by Rust backend
+    callback open-view(string);
+    callback close-view();
     callback run-launcher-command(string);
     callback launcher-query-changed(string);
+    callback open-launcher();
+    callback open-clipboard();
+    callback open-switcher();
+    callback focus-window(string);
+    callback close-window(string);
     callback set-volume(float);
     callback set-brightness(float);
     callback toggle-wifi();
     callback toggle-bluetooth();
     callback toggle-night-light();
+    callback toggle-auto-hide();
+    callback trim-ram-now();
+    callback dock-edge-hovered();
+    callback copy-otp();
+    callback start-focus-timer(int);
+    callback stop-focus-timer();
     callback paste-clip(int);
     callback insert-symbol(string);
     callback capture-region();
@@ -90,12 +153,27 @@ export component WrmShellWindow inherits Window {
     callback add-dock-app();
     callback launch-dock-app(string);
 
+    // Utility view callbacks
+    callback files-nav-favorite(string);
+    callback files-open-entry(string, bool);
+    callback files-search(string);
+    callback files-up();
+    callback taskmgr-refresh();
+    callback taskmgr-end(int);
+    callback notepad-open();
+    callback notepad-save(string);
+    callback calc-eval(string);
+    callback notes-save(string);
+    callback photo-open();
+    callback player-open();
+    callback player-toggle();
+
     // Main Windows-style Desktop Surface
     Rectangle {
         width: 100%;
         height: 100%;
         background: Theme.dark-mode
-            ? @linear-gradient(135deg, #0b1120 0%, #172554 48%, #0369a1 100%)
+            ? @linear-gradient(135deg, #090d16 0%, #162244 48%, #0369a1 100%)
             : @linear-gradient(135deg, #dbeafe 0%, #93c5fd 52%, #38bdf8 100%);
 
         if has-custom-wallpaper : Image {
@@ -105,60 +183,304 @@ export component WrmShellWindow inherits Window {
             image-fit: cover;
         }
 
-        // Desktop Shortcut Icons (Windows 11 style, all integrated apps visible)
+        // Desktop Shortcut Icons (All 12 integrated shortcuts always visible & preserved)
         if active-view == "shell" : HorizontalLayout {
-            x: 18px;
-            y: 18px;
+            x: 20px;
+            y: 20px;
             spacing: 10px;
             alignment: start;
 
             VerticalLayout {
                 spacing: 10px;
                 alignment: start;
-                DesktopShortcut { label: "Files"; badge-text: "FL"; badge-color: #eab308; clicked => { root.active-view = "files"; } }
-                DesktopShortcut { label: "TaskMgr"; badge-text: "TM"; badge-color: #10b981; clicked => { root.active-view = "taskmgr"; } }
-                DesktopShortcut { label: "Notepad"; badge-text: "NP"; badge-color: #3b82f6; clicked => { root.active-view = "notepad"; } }
-                DesktopShortcut { label: "Calc"; badge-text: "CA"; badge-color: #6366f1; clicked => { root.active-view = "calc"; } }
-                DesktopShortcut { label: "Notes"; badge-text: "NT"; badge-color: #f59e0b; clicked => { root.active-view = "notes"; } }
-                DesktopShortcut { label: "Settings"; badge-text: "ST"; badge-color: #64748b; clicked => { root.active-view = "settings"; } }
+                DesktopShortcut { label: "Files"; badge-text: "FL"; badge-color: #eab308; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "TaskMgr"; badge-text: "TM"; badge-color: #10b981; clicked => { root.open-view("taskmgr"); } }
+                DesktopShortcut { label: "Notepad"; badge-text: "NP"; badge-color: #3b82f6; clicked => { root.open-view("notepad"); } }
+                DesktopShortcut { label: "Calc"; badge-text: "CA"; badge-color: #6366f1; clicked => { root.open-view("calc"); } }
+                DesktopShortcut { label: "Notes"; badge-text: "NT"; badge-color: #f59e0b; clicked => { root.open-view("notes"); } }
+                DesktopShortcut { label: "Settings"; badge-text: "ST"; badge-color: #64748b; clicked => { root.open-view("settings"); } }
             }
 
             VerticalLayout {
                 spacing: 10px;
                 alignment: start;
-                DesktopShortcut { label: "Photo"; badge-text: "PH"; badge-color: #ec4899; clicked => { root.active-view = "photo"; } }
-                DesktopShortcut { label: "Paint"; badge-text: "PT"; badge-color: #8b5cf6; clicked => { root.active-view = "paint"; } }
-                DesktopShortcut { label: "Player"; badge-text: "PL"; badge-color: #ef4444; clicked => { root.active-view = "play"; } }
+                DesktopShortcut { label: "Photo"; badge-text: "PH"; badge-color: #ec4899; clicked => { root.open-view("photo"); } }
+                DesktopShortcut { label: "Paint"; badge-text: "PT"; badge-color: #8b5cf6; clicked => { root.open-view("paint"); } }
+                DesktopShortcut { label: "Player"; badge-text: "PL"; badge-color: #ef4444; clicked => { root.open-view("play"); } }
                 DesktopShortcut { label: "Terminal"; badge-text: ">_"; badge-color: #1e293b; clicked => { root.launch-terminal(); } }
                 DesktopShortcut { label: "Wallpaper"; badge-text: "WP"; badge-color: #06b6d4; clicked => { root.pick-wallpaper(); } }
                 DesktopShortcut { label: "Explorer"; badge-text: "EX"; badge-color: #0284c7; clicked => { root.launch-explorer(); } }
             }
         }
 
-        // Active Utility Window Surface
+        // Subtle Desktop Top-Right Status Badge (RAM + Auto-Hide cue)
+        if active-view == "shell" : GlassIsland {
+            x: parent.width - self.width - 18px;
+            y: 16px;
+            height: 30px;
+            width: 310px;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
+                alignment: space-between;
+                Text {
+                    text: root.safe-try-mode ? "WRM Beta 3 (--try)" : "WRM Beta 3";
+                    font-size: 11px;
+                    font-weight: 700;
+                    color: Theme.accent;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "RAM " + Math.round(root.wrm-ram-mb) + " MB • " + (root.auto-hide-dock ? "Hover bottom for dock" : "Dock Pinned");
+                    font-size: 11px;
+                    color: Theme.text-secondary;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Active Utility Window Surface (Full height when dock auto-hidden!)
         if active-view != "shell" : Rectangle {
             width: 100%;
-            height: parent.height - 58px;
+            height: root.dock-shown ? parent.height - 74px : parent.height;
+            animate height { duration: 180ms; easing: ease-out-cubic; }
             background: Theme.bg;
 
-            if active-view == "files" : FileManagerView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "files" : FileManagerView {
+                current-path <=> root.files-current-path;
+                entries: root.file-entries;
+                navigate-favorite(f) => { root.files-nav-favorite(f); }
+                open-entry(p, is_dir) => { root.files-open-entry(p, is_dir); }
+                search-files(q) => { root.files-search(q); }
+                go-up() => { root.files-up(); }
+                close-requested => { root.close-view(); }
+            }
             if active-view == "taskmgr" : TaskManagerView {
                 cpu-pct: root.cpu-percent;
-                ram-used: root.ram-used-mb;
-                ram-total: root.ram-total-mb;
-                close-requested => { root.active-view = "shell"; }
+                wrm-ram-used: root.wrm-ram-mb;
+                sys-ram-used: root.sys-ram-used-mb;
+                sys-ram-total: root.sys-ram-total-mb;
+                processes: root.process-entries;
+                refresh-processes() => { root.taskmgr-refresh(); }
+                end-process(pid) => { root.taskmgr-end(pid); }
+                trim-ram-now() => { root.trim-ram-now(); }
+                close-requested => { root.close-view(); }
             }
-            if active-view == "notepad" : NotepadView { close-requested => { root.active-view = "shell"; } }
-            if active-view == "calc" : CalcView { close-requested => { root.active-view = "shell"; } }
-            if active-view == "notes" : NotesView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "notepad" : NotepadView {
+                buffer <=> root.notepad-buffer;
+                current-file: root.notepad-file;
+                open-file() => { root.notepad-open(); }
+                save-file() => { root.notepad-save(root.notepad-buffer); }
+                close-requested => { root.close-view(); }
+            }
+            if active-view == "calc" : CalcView {
+                expression <=> root.calc-expression;
+                result: root.calc-result;
+                timer-label: root.timer-label;
+                eval-expression(e) => { root.calc-eval(e); }
+                start-timer(s) => { root.start-focus-timer(s); }
+                stop-timer() => { root.stop-focus-timer(); }
+                close-requested => { root.close-view(); }
+            }
+            if active-view == "notes" : NotesView {
+                notes-body <=> root.notes-body;
+                save-status: root.notes-status;
+                save-notes(b) => { root.notes-save(b); }
+                close-requested => { root.close-view(); }
+            }
             if active-view == "settings" : SettingsView {
+                auto-hide-dock: root.auto-hide-dock;
+                safe-try-mode: root.safe-try-mode;
+                toggle-auto-hide() => { root.toggle-auto-hide(); }
+                trim-ram-now() => { root.trim-ram-now(); }
+                pick-wallpaper() => { root.pick-wallpaper(); }
+                reset-wallpaper() => { root.reset-wallpaper(); }
                 open-cpl(applet) => { root.open-cpl(applet); }
                 launch-explorer => { root.launch-explorer(); }
-                close-requested => { root.active-view = "shell"; }
+                close-requested => { root.close-view(); }
             }
-            if active-view == "photo" : PhotoViewerView { close-requested => { root.active-view = "shell"; } }
-            if active-view == "paint" : PaintView { close-requested => { root.active-view = "shell"; } }
-            if active-view == "play" : PlayerView { close-requested => { root.active-view = "shell"; } }
+            if active-view == "photo" : PhotoViewerView {
+                current-file: root.photo-file;
+                has-image: root.photo-has-image;
+                preview-image: root.photo-image;
+                open-photo() => { root.photo-open(); }
+                close-requested => { root.close-view(); }
+            }
+            if active-view == "paint" : PaintView { close-requested => { root.close-view(); } }
+            if active-view == "play" : PlayerView {
+                playing: root.media-playing;
+                current-track: root.media-track;
+                open-media() => { root.player-open(); }
+                toggle-play() => { root.player-toggle(); }
+                close-requested => { root.close-view(); }
+            }
+        }
+
+        // Dynamic Center Pill Expanded Panel (OTP 1-click copy, Music Waveform, Focus Timer, AI Quota Rings, Stash)
+        if pill-open : GlassIsland {
+            width: 470px;
+            height: 360px;
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - 80px;
+            background: Theme.surface-strong;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 11px;
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: "WRM Dynamic Center Pill"; font-size: 15px; font-weight: 700; color: Theme.text-primary; vertical-alignment: center; }
+                    PillButton { label: "Close"; height: 26px; clicked => { root.pill-open = false; } }
+                }
+
+                // 2FA / Login OTP 1-Click Copy Banner
+                if root.detected-otp != "" : Rectangle {
+                    height: 44px;
+                    border-radius: Theme.radius-md;
+                    background: Theme.accent-soft;
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 10px;
+                        alignment: space-between;
+                        Text { text: "Detected Login / 2FA Code: " + root.detected-otp; font-family: Theme.font-mono; font-size: 13px; font-weight: 700; color: Theme.text-primary; vertical-alignment: center; }
+                        PillButton { label: "Copy OTP"; primary: true; height: 28px; clicked => { root.copy-otp(); } }
+                    }
+                }
+
+                // Now Playing & Live Waveform
+                Rectangle {
+                    height: 62px;
+                    border-radius: Theme.radius-md;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 10px;
+                        alignment: space-between;
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: root.media-track; font-size: 13px; font-weight: 700; color: Theme.text-primary; overflow: elide; }
+                            Text { text: root.media-playing ? "Playing • Live waveform active" : "Audio idle — click Play or Open Media"; font-size: 11px; color: Theme.text-secondary; }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: end;
+                            PillButton { label: root.media-playing ? "Pause" : "Play"; primary: root.media-playing; height: 28px; clicked => { root.player-toggle(); } }
+                            PillButton { label: "Open"; height: 28px; clicked => { root.pill-open = false; root.open-view("play"); } }
+                        }
+                    }
+                }
+
+                // Focus Timer & Quick Presets
+                Rectangle {
+                    height: 52px;
+                    border-radius: Theme.radius-md;
+                    background: Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.border;
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 6px;
+                        alignment: space-between;
+                        Text { text: "Timer " + root.timer-label; font-family: Theme.font-mono; font-size: 13px; font-weight: 700; color: root.timer-running ? Theme.accent : Theme.text-primary; vertical-alignment: center; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            PillButton { label: "5m"; height: 26px; clicked => { root.start-focus-timer(300); } }
+                            PillButton { label: "25m"; height: 26px; primary: true; clicked => { root.start-focus-timer(1500); } }
+                            PillButton { label: "Stop"; height: 26px; danger: true; clicked => { root.stop-focus-timer(); } }
+                        }
+                    }
+                }
+
+                // AI Plan Quota Rings + Screenshot / Clip Stash
+                Text { text: "Coder AI Quotas & Quick Stash"; font-size: 12px; font-weight: 700; color: Theme.text-secondary; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    for q in root.ai-quotas : Rectangle {
+                        height: 46px;
+                        border-radius: Theme.radius-sm;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        VerticalLayout {
+                            padding: 8px;
+                            alignment: center;
+                            Text { text: q.provider + "  " + Math.round(q.pct) + "%"; font-size: 12px; font-weight: 700; color: Theme.accent; horizontal-alignment: center; }
+                            Text { text: q.label; font-size: 10px; color: Theme.text-muted; horizontal-alignment: center; }
+                        }
+                    }
+                    PillButton { label: "Screen Clip"; height: 46px; clicked => { root.pill-open = false; root.clipper-open = true; } }
+                }
+            }
+        }
+
+        // Live Alt+Tab / Window Switcher Overlay (Alt+Q / Ctrl+Alt+Tab / Dock Switch Button)
+        if switcher-open : Rectangle {
+            width: 100%;
+            height: 100%;
+            background: #00000066;
+            TouchArea { clicked => { root.switcher-open = false; } }
+
+            GlassIsland {
+                width: 600px;
+                height: 390px;
+                x: (parent.width - self.width) / 2;
+                y: 96px;
+                background: Theme.surface-strong;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+                    HorizontalLayout {
+                        alignment: space-between;
+                        Text { text: "Live Window Switcher (Alt+Q / Ctrl+Alt+Tab)"; font-size: 14px; font-weight: 700; color: Theme.text-primary; vertical-alignment: center; }
+                        PillButton { label: "Close"; height: 26px; clicked => { root.switcher-open = false; } }
+                    }
+                    Flickable {
+                        VerticalLayout {
+                            spacing: 6px;
+                            for win in root.switch-windows : Rectangle {
+                                height: 42px;
+                                border-radius: Theme.radius-sm;
+                                background: w-touch.has-hover ? Theme.surface-hover : Theme.surface;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                w-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.switcher-open = false;
+                                        root.focus-window(win.hwnd-id);
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 10px;
+                                    alignment: space-between;
+                                    Text {
+                                        text: (win.minimized ? "[Min] " : "") + win.title;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        color: Theme.text-primary;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    PillButton {
+                                        label: "×";
+                                        height: 24px;
+                                        danger: true;
+                                        clicked => { root.close-window(win.hwnd-id); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // Spotlight / Start Command Launcher Overlay (Alt + Space)
@@ -169,15 +491,12 @@ export component WrmShellWindow inherits Window {
 
             TouchArea { clicked => { root.launcher-open = false; } }
 
-            Rectangle {
+            GlassIsland {
                 width: 640px;
                 height: 430px;
                 x: (parent.width - self.width) / 2;
                 y: 88px;
-                border-radius: Theme.radius-lg;
                 background: Theme.surface-strong;
-                border-width: 1px;
-                border-color: Theme.border-strong;
                 clip: true;
 
                 VerticalLayout {
@@ -265,7 +584,7 @@ export component WrmShellWindow inherits Window {
                             font-size: 11px;
                         }
                         Text {
-                            text: "RAM " + Math.round(root.ram-used-mb) + " MB";
+                            text: "WRM " + Math.round(root.wrm-ram-mb) + " MB";
                             color: Theme.success;
                             font-family: Theme.font-mono;
                             font-size: 11px;
@@ -277,21 +596,22 @@ export component WrmShellWindow inherits Window {
         }
 
         // Control Center Flyout (ShellExperienceHost.exe replacement)
-        if control-center-open : Rectangle {
-            width: 360px;
-            height: 410px;
+        if control-center-open : GlassIsland {
+            width: 368px;
+            height: 416px;
             x: parent.width - self.width - 16px;
-            y: parent.height - self.height - 68px;
-            border-radius: Theme.radius-lg;
+            y: parent.height - self.height - 80px;
             background: Theme.surface-strong;
-            border-width: 1px;
-            border-color: Theme.border-strong;
 
             VerticalLayout {
                 padding: 16px;
                 spacing: 11px;
 
-                Text { text: "Control Center"; font-size: 15px; font-weight: 700; color: Theme.text-primary; }
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: "Control Center"; font-size: 15px; font-weight: 700; color: Theme.text-primary; vertical-alignment: center; }
+                    PillButton { label: root.auto-hide-dock ? "Auto-Hide ON" : "Pinned"; height: 26px; primary: root.auto-hide-dock; clicked => { root.toggle-auto-hide(); } }
+                }
 
                 HorizontalLayout {
                     spacing: 8px;
@@ -337,23 +657,20 @@ export component WrmShellWindow inherits Window {
 
                 HorizontalLayout {
                     spacing: 8px;
-                    PillButton { label: "+ Add Dock App"; clicked => { root.add-dock-app(); } }
-                    PillButton { label: "Settings"; clicked => { root.control-center-open = false; root.active-view = "settings"; } }
+                    PillButton { label: "+ Dock App"; clicked => { root.add-dock-app(); } }
+                    PillButton { label: "Settings"; clicked => { root.control-center-open = false; root.open-view("settings"); } }
                     PillButton { label: "Explorer"; danger: true; clicked => { root.launch-explorer(); } }
                 }
             }
         }
 
         // Clipboard History & Symbol Picker Flyout (Win + V / Win + .)
-        if clipboard-open : Rectangle {
-            width: 320px;
+        if clipboard-open : GlassIsland {
+            width: 330px;
             height: 360px;
             x: parent.width - self.width - 16px;
-            y: parent.height - self.height - 68px;
-            border-radius: Theme.radius-lg;
+            y: parent.height - self.height - 80px;
             background: Theme.surface-strong;
-            border-width: 1px;
-            border-color: Theme.border-strong;
 
             VerticalLayout {
                 padding: 14px;
@@ -389,60 +706,155 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Windows 11–style Full-Width Bottom Taskbar & Dock
-        Rectangle {
-            width: 100%;
-            height: 56px;
-            x: 0px;
-            y: parent.height - self.height;
+        // Screen Clipper Overlay Notice (PrintScreen / Win + Shift + S)
+        if clipper-open : GlassIsland {
+            width: 380px;
+            height: 120px;
+            x: (parent.width - self.width) / 2;
+            y: 48px;
             background: Theme.surface-strong;
-            border-width: 1px;
-            border-color: Theme.border;
-
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 14px;
-                spacing: 6px;
-                alignment: space-between;
-
-                // Integrated Apps + User-Pinned Dock Apps
-                HorizontalLayout {
-                    spacing: 4px;
-                    alignment: start;
-                    PillButton { label: "Start"; primary: true; height: 36px; clicked => { root.launcher-open = !root.launcher-open; } }
-                    IconButton { badge-text: "FL"; badge-color: #eab308; tooltip: "Files"; active: root.active-view == "files"; clicked => { root.active-view = "files"; } }
-                    IconButton { badge-text: "TM"; badge-color: #10b981; tooltip: "TaskMgr"; active: root.active-view == "taskmgr"; clicked => { root.active-view = "taskmgr"; } }
-                    IconButton { badge-text: "NP"; badge-color: #3b82f6; tooltip: "Notepad"; active: root.active-view == "notepad"; clicked => { root.active-view = "notepad"; } }
-                    IconButton { badge-text: "CA"; badge-color: #6366f1; tooltip: "Calc"; active: root.active-view == "calc"; clicked => { root.active-view = "calc"; } }
-                    IconButton { badge-text: "NT"; badge-color: #f59e0b; tooltip: "Notes"; active: root.active-view == "notes"; clicked => { root.active-view = "notes"; } }
-                    IconButton { badge-text: "PH"; badge-color: #ec4899; tooltip: "Photo"; active: root.active-view == "photo"; clicked => { root.active-view = "photo"; } }
-                    IconButton { badge-text: "PT"; badge-color: #8b5cf6; tooltip: "Paint"; active: root.active-view == "paint"; clicked => { root.active-view = "paint"; } }
-                    IconButton { badge-text: "PL"; badge-color: #ef4444; tooltip: "Player"; active: root.active-view == "play"; clicked => { root.active-view = "play"; } }
-                    IconButton { badge-text: "ST"; badge-color: #64748b; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.active-view = "settings"; } }
-
-                    // User-pinned custom apps on Dock
-                    for dapp in root.dock-apps : IconButton {
-                        badge-text: dapp.badge;
-                        badge-color: dapp.color;
-                        tooltip: dapp.name;
-                        clicked => { root.launch-dock-app(dapp.path); }
-                    }
-
-                    // + Add App to Dock
-                    IconButton { badge-text: "+"; badge-color: #0ea5e9; tooltip: "Add App to Dock"; clicked => { root.add-dock-app(); } }
-                }
-
-                // System Tray + Wallpaper + Clock
+            VerticalLayout {
+                padding: 16px;
+                spacing: 8px;
+                Text { text: "Interactive Screen Clipper Ready"; font-size: 14px; font-weight: 700; color: Theme.text-primary; }
+                Text { text: "Capture regions directly to Paint or clipboard stash."; font-size: 12px; color: Theme.text-secondary; }
                 HorizontalLayout {
                     spacing: 8px;
-                    alignment: end;
-                    PillButton { label: "Wallpaper"; height: 32px; clicked => { root.pick-wallpaper(); } }
-                    PillButton { label: "Clip"; height: 32px; clicked => { root.clipboard-open = !root.clipboard-open; root.control-center-open = false; } }
-                    PillButton { label: root.network-label + " • " + root.battery-label; height: 32px; clicked => { root.control-center-open = !root.control-center-open; root.clipboard-open = false; } }
-                    VerticalLayout {
+                    PillButton { label: "Open Annotator"; primary: true; height: 28px; clicked => { root.clipper-open = false; root.open-view("paint"); } }
+                    PillButton { label: "Dismiss"; height: 28px; clicked => { root.clipper-open = false; } }
+                }
+            }
+        }
+
+        // Subtle Bottom Edge Hotzone + Glass Peek Pill when Dock is Auto-Hidden
+        dock-hotzone := TouchArea {
+            x: 0px;
+            y: parent.height - 16px;
+            width: 100%;
+            height: 16px;
+            moved => { root.dock-edge-hovered(); }
+        }
+
+        if !root.dock-shown : Rectangle {
+            width: 160px;
+            height: 5px;
+            x: (parent.width - self.width) / 2;
+            y: parent.height - 8px;
+            border-radius: 3px;
+            background: Theme.accent;
+            opacity: 0.7;
+        }
+
+        // Floating Glass Islands Dock (Smooth-inspired 3-island architecture with Auto-Hide Glide)
+        Rectangle {
+            width: parent.width - 28px;
+            height: 58px;
+            x: 14px;
+            y: root.dock-shown ? (parent.height - 68px) : (parent.height + 16px);
+            opacity: root.dock-shown ? 1.0 : 0.0;
+            animate y { duration: 190ms; easing: ease-out-cubic; }
+            animate opacity { duration: 160ms; }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: space-between;
+
+                // Island 1: Start & App Dock Island
+                GlassIsland {
+                    height: 56px;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 4px;
+                        alignment: start;
+
+                        PillButton { label: "Start"; primary: true; height: 34px; clicked => { root.open-launcher(); } }
+                        IconButton { badge-text: "FL"; badge-color: #eab308; tooltip: "Files"; active: root.active-view == "files"; clicked => { root.open-view("files"); } }
+                        IconButton { badge-text: "TM"; badge-color: #10b981; tooltip: "TaskMgr"; active: root.active-view == "taskmgr"; clicked => { root.open-view("taskmgr"); } }
+                        IconButton { badge-text: "NP"; badge-color: #3b82f6; tooltip: "Notepad"; active: root.active-view == "notepad"; clicked => { root.open-view("notepad"); } }
+                        IconButton { badge-text: "CA"; badge-color: #6366f1; tooltip: "Calc"; active: root.active-view == "calc"; clicked => { root.open-view("calc"); } }
+                        IconButton { badge-text: "NT"; badge-color: #f59e0b; tooltip: "Notes"; active: root.active-view == "notes"; clicked => { root.open-view("notes"); } }
+                        IconButton { badge-text: "PH"; badge-color: #ec4899; tooltip: "Photo"; active: root.active-view == "photo"; clicked => { root.open-view("photo"); } }
+                        IconButton { badge-text: "PT"; badge-color: #8b5cf6; tooltip: "Paint"; active: root.active-view == "paint"; clicked => { root.open-view("paint"); } }
+                        IconButton { badge-text: "PL"; badge-color: #ef4444; tooltip: "Player"; active: root.active-view == "play"; clicked => { root.open-view("play"); } }
+                        IconButton { badge-text: "ST"; badge-color: #64748b; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.open-view("settings"); } }
+
+                        for dapp in root.dock-apps : IconButton {
+                            badge-text: dapp.badge;
+                            badge-color: dapp.color;
+                            tooltip: dapp.name;
+                            clicked => { root.launch-dock-app(dapp.path); }
+                        }
+
+                        IconButton { badge-text: "+"; badge-color: Theme.accent; tooltip: "Add App to Dock"; clicked => { root.add-dock-app(); } }
+                    }
+                }
+
+                // Island 2: Dynamic Center Pill (Music wave / Focus timer / 2FA OTP / AI Quotas)
+                GlassIsland {
+                    height: 50px;
+                    min-width: 190px;
+                    background: pill-touch.has-hover ? Theme.surface-hover : Theme.island-bg;
+                    border-color: root.detected-otp != "" || root.media-playing || root.timer-running ? Theme.accent : Theme.island-border;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 8px;
                         alignment: center;
-                        Text { text: root.clock-time; font-size: 12px; font-weight: 700; color: Theme.text-primary; horizontal-alignment: right; }
-                        Text { text: root.clock-date; font-size: 10px; color: Theme.text-secondary; horizontal-alignment: right; }
+
+                        if root.media-playing : HorizontalLayout {
+                            spacing: 2px;
+                            alignment: center;
+                            Rectangle { width: 3px; height: root.wave-tick == 0 ? 15px : 8px; border-radius: 2px; background: Theme.accent; }
+                            Rectangle { width: 3px; height: root.wave-tick == 1 ? 18px : 10px; border-radius: 2px; background: Theme.accent; }
+                            Rectangle { width: 3px; height: root.wave-tick == 2 ? 16px : 7px; border-radius: 2px; background: Theme.accent; }
+                        }
+
+                        Text {
+                            text: root.detected-otp != ""
+                                ? ("OTP: " + root.detected-otp)
+                                : (root.timer-running
+                                    ? ("Timer " + root.timer-label)
+                                    : (root.media-playing
+                                        ? root.media-track
+                                        : ("WRM Pill • " + Math.round(root.wrm-ram-mb) + " MB")));
+                            font-size: 12px;
+                            font-weight: 700;
+                            color: root.detected-otp != "" ? Theme.accent : Theme.text-primary;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    pill-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.pill-open = !root.pill-open;
+                            root.control-center-open = false;
+                            root.clipboard-open = false;
+                        }
+                    }
+                }
+
+                // Island 3: Switcher, Pin/Auto-Hide, Quick Tray & Clock
+                GlassIsland {
+                    height: 56px;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 12px;
+                        spacing: 6px;
+                        alignment: end;
+
+                        PillButton { label: "Switch"; height: 32px; clicked => { root.open-switcher(); } }
+                        PillButton { label: root.auto-hide-dock ? "Auto" : "Pin"; height: 32px; primary: !root.auto-hide-dock; clicked => { root.toggle-auto-hide(); } }
+                        PillButton { label: "Clip"; height: 32px; clicked => { root.open-clipboard(); } }
+                        PillButton { label: root.network-label + " • " + root.battery-label; height: 32px; clicked => { root.control-center-open = !root.control-center-open; root.clipboard-open = false; root.pill-open = false; } }
+                        VerticalLayout {
+                            alignment: center;
+                            Text { text: root.clock-time; font-size: 12px; font-weight: 700; color: Theme.text-primary; horizontal-alignment: right; }
+                            Text { text: root.clock-date; font-size: 10px; color: Theme.text-secondary; horizontal-alignment: right; }
+                        }
                     }
                 }
             }

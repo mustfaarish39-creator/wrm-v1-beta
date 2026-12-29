@@ -1,5 +1,12 @@
 import { Theme } from "theme.slint";
 
+export component GlassIsland inherits Rectangle {
+    border-radius: Theme.radius-island;
+    background: Theme.island-bg;
+    border-width: 1px;
+    border-color: Theme.island-border;
+}
+
 export component IconButton inherits Rectangle {
     in property <string> badge-text: "A";
     in property <color> badge-color: #2563eb;
@@ -8,25 +15,28 @@ export component IconButton inherits Rectangle {
     callback clicked;
 
     width: 40px;
-    height: 40px;
-    border-radius: 10px;
+    height: 42px;
+    border-radius: 11px;
     background: touch.pressed
         ? Theme.accent-soft
         : (touch.has-hover || active ? Theme.surface-hover : transparent);
-    animate background { duration: 120ms; }
+    animate background { duration: 130ms; }
 
     Rectangle {
         x: (parent.width - 30px) / 2;
-        y: (parent.height - 30px) / 2;
+        y: touch.has-hover ? 3px : 6px;
         width: 30px;
         height: 30px;
-        border-radius: 8px;
+        border-radius: 9px;
         background: root.badge-color;
+        border-width: 1px;
+        border-color: #ffffff38;
+        animate y { duration: 140ms; easing: ease-out-cubic; }
 
         Text {
             text: root.badge-text;
             font-family: Theme.font-ui;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 800;
             color: #ffffff;
             horizontal-alignment: center;
@@ -35,9 +45,9 @@ export component IconButton inherits Rectangle {
     }
 
     if active : Rectangle {
-        y: parent.height - 3px;
-        x: (parent.width - 16px) / 2;
-        width: 16px;
+        y: parent.height - 4px;
+        x: (parent.width - 14px) / 2;
+        width: 14px;
         height: 3px;
         border-radius: 2px;
         background: Theme.accent;
@@ -57,9 +67,9 @@ export component DesktopShortcut inherits Rectangle {
 
     width: 84px;
     height: 86px;
-    border-radius: 10px;
-    background: touch.pressed ? #ffffff33 : (touch.has-hover ? #ffffff1f : transparent);
-    animate background { duration: 120ms; }
+    border-radius: 12px;
+    background: touch.pressed ? #ffffff33 : (touch.has-hover ? #ffffff20 : transparent);
+    animate background { duration: 130ms; }
 
     VerticalLayout {
         padding: 6px;
@@ -71,15 +81,15 @@ export component DesktopShortcut inherits Rectangle {
             Rectangle {
                 width: 44px;
                 height: 44px;
-                border-radius: 12px;
+                border-radius: 13px;
                 background: root.badge-color;
                 border-width: 1px;
-                border-color: #ffffff38;
+                border-color: #ffffff44;
 
                 Text {
                     text: root.badge-text;
                     font-family: Theme.font-ui;
-                    font-size: 16px;
+                    font-size: 15px;
                     font-weight: 800;
                     color: #ffffff;
                     horizontal-alignment: center;
@@ -111,8 +121,8 @@ export component PillButton inherits Rectangle {
     in property <bool> danger: false;
     callback clicked;
 
-    height: 34px;
-    min-width: 68px;
+    height: 32px;
+    min-width: 58px;
     border-radius: Theme.radius-pill;
     background: primary
         ? (touch.has-hover ? #0ea5e9 : Theme.accent)
@@ -122,13 +132,13 @@ export component PillButton inherits Rectangle {
     animate background { duration: 120ms; }
 
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
+        padding-left: 12px;
+        padding-right: 12px;
         alignment: center;
         Text {
             text: label;
             font-family: Theme.font-ui;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
             color: (primary || danger) ? #ffffff : Theme.text-primary;
             vertical-alignment: center;
