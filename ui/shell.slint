@@ -244,7 +244,7 @@ export component WrmShellWindow inherits Window {
         if active-view != "shell" : Rectangle {
             width: 100%;
             height: root.dock-shown ? parent.height - 74px : parent.height;
-            animate height { duration: 180ms; easing: ease-out-cubic; }
+            animate height { duration: 180ms; easing: ease-out; }
             background: Theme.bg;
 
             if active-view == "files" : FileManagerView {
@@ -752,7 +752,7 @@ export component WrmShellWindow inherits Window {
             x: 14px;
             y: root.dock-shown ? (parent.height - 68px) : (parent.height + 16px);
             opacity: root.dock-shown ? 1.0 : 0.0;
-            animate y { duration: 190ms; easing: ease-out-cubic; }
+            animate y { duration: 190ms; easing: ease-out; }
             animate opacity { duration: 160ms; }
 
             HorizontalLayout {
