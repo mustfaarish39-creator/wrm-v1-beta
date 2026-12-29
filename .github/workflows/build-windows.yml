@@ -29,7 +29,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist\bundle | Out-Null
           Copy-Item target\x86_64-pc-windows-msvc\release\WRM.exe dist\bundle\
-          Copy-Item Install.bat, Uninstall.bat, Enable-Service-Shield.ps1, Restore-Service-Shield.ps1, README.txt, store_manifest.json dist\bundle\
+          Copy-Item Install.bat, Uninstall.bat, Enable-Service-Shield.ps1, Restore-Service-Shield.ps1, README.txt, guide.pdf, store_manifest.json dist\bundle\
           Copy-Item -Recurse assets dist\bundle\assets
           if (Test-Path "OPTIMIZE WINDOW") {
             Copy-Item -Recurse "OPTIMIZE WINDOW" "dist\bundle\OPTIMIZE WINDOW"
