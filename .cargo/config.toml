@@ -1,0 +1,6 @@
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[build]
+# Use x86_64-pc-windows-msvc when building on Windows or GitHub Actions Windows runners
+# Override with --target if needed

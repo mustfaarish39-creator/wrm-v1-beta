@@ -1,0 +1,29 @@
+{
+  "id": "wrm",
+  "name": "WRM (Windows Replacement Manager / Minimal Shell)",
+  "version": "1.0.0-beta",
+  "section": "projects",
+  "category": "Projects",
+  "type": "project",
+  "platform": "Windows 10/11 x64",
+  "developer": "M Networks Global",
+  "status": "beta",
+  "ramBudget": "80-150 MB active (< 70 MB idle resident shell)",
+  "description": "Portable single-binary Rust + Slint Windows desktop shell and built-in app suite replacing explorer.exe and built-in UWP apps. Includes Install.bat, Uninstall.bat, Build-WRM-Windows.bat, GitHub Actions Windows builder, README.txt, and the bundled OPTIMIZE WINDOW toolkit.",
+  "keyFeatures": [
+    "Modern frosted glass taskbar dock (SHAppBarMessage + DwmSetWindowAttribute)",
+    "Spotlight / Raycast launcher (Alt+Space) with fuzzy search, math evaluator & :commands",
+    "Control Center (volume, brightness, Wi-Fi/BT/Night Light, notifications)",
+    "Clipboard History (50 items / 15 MB) & Symbol Picker",
+    "Interactive Screen Clipper (PrintScreen / Win+Shift+S)",
+    "Tabbed File Manager, Task Manager, Code Editor, Scientific Calc & Timers, Sticky Notes, Quick Settings",
+    "Gallery/Image Viewer, Paint/Annotator & Media Foundation Player",
+    "Single-binary CLI flags (--files, --taskmgr, --notepad, --calc, --notes, --photo, --paint, --play)",
+    "Global emergency recovery shortcut: Ctrl + Alt + Shift + E -> explorer.exe",
+    "Bundled OPTIMIZE WINDOW (Safe Apply + Full Revert) toolkit & guide"
+  ],
+  "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static) for final WRM.exe binary; zero developer tools needed to run prebuilt WRM.exe.",
+  "emergencyShortcut": "Ctrl + Alt + Shift + E",
+  "bundle": "WRM-v1-Beta-win64.zip",
+  "companionFile": "OPTIMIZE-WINDOW.zip"
+}

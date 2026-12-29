@@ -1,0 +1,429 @@
+import { Theme } from "theme.slint";
+import { IconButton, PillButton } from "icons.slint";
+import { FileManagerView, TaskManagerView, NotepadView, CalcView, NotesView, SettingsView } from "apps.slint";
+import { PhotoViewerView, PaintView, PlayerView } from "media.slint";
+
+export struct LauncherItem {
+    title: string,
+    subtitle: string,
+    command: string,
+    kind: string,
+}
+
+export struct ClipboardItem {
+    preview: string,
+    kind: string,
+    timestamp: string,
+}
+
+export struct ToastItem {
+    title: string,
+    body: string,
+    time: string,
+}
+
+export component WrmShellWindow inherits Window {
+    title: "WRM v1 Beta";
+    no-frame: true;
+    background: transparent;
+    default-font-family: Theme.font-ui;
+    preferred-width: 1280px;
+    preferred-height: 760px;
+
+    // Active view state: "shell" | "files" | "taskmgr" | "notepad" | "calc" | "notes" | "settings" | "photo" | "paint" | "play"
+    in-out property <string> active-view: "shell";
+    in-out property <bool> launcher-open: false;
+    in-out property <bool> control-center-open: false;
+    in-out property <bool> calendar-open: false;
+    in-out property <bool> clipboard-open: false;
+    in-out property <bool> clipper-open: false;
+
+    // Live tray & telemetry properties
+    in-out property <string> clock-time: "12:00";
+    in-out property <string> clock-date: "Dec 29, 2026";
+    in-out property <string> network-label: "Wi-Fi";
+    in-out property <string> battery-label: "100%";
+    in-out property <float> volume-level: 0.7;
+    in-out property <float> brightness-level: 0.85;
+    in-out property <bool> wifi-on: true;
+    in-out property <bool> bluetooth-on: true;
+    in-out property <bool> night-light-on: false;
+    in-out property <float> ram-used-mb: 42.0;
+    in-out property <float> ram-total-mb: 8192.0;
+    in-out property <float> cpu-percent: 4.2;
+
+    // Launcher / Spotlight state
+    in-out property <string> launcher-query: "";
+    in-out property <string> math-result: "";
+    in-out property <[LauncherItem]> launcher-results: [];
+    in-out property <[ClipboardItem]> clipboard-items: [];
+    in-out property <[ToastItem]> notifications: [];
+
+    // Callbacks handled by Rust backend
+    callback run-launcher-command(string);
+    callback launcher-query-changed(string);
+    callback set-volume(float);
+    callback set-brightness(float);
+    callback toggle-wifi();
+    callback toggle-bluetooth();
+    callback toggle-night-light();
+    callback paste-clip(int);
+    callback insert-symbol(string);
+    callback capture-region();
+    callback launch-explorer();
+    callback launch-terminal();
+    callback request-power(string);
+    callback open-cpl(string);
+
+    // Main workspace / active utility window
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: active-view == "shell" ? transparent : Theme.bg;
+
+        if active-view == "files" : FileManagerView {
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "taskmgr" : TaskManagerView {
+            cpu-pct: root.cpu-percent;
+            ram-used: root.ram-used-mb;
+            ram-total: root.ram-total-mb;
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "notepad" : NotepadView {
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "calc" : CalcView {
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "notes" : NotesView {
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "settings" : SettingsView {
+            open-cpl(applet) => { root.open-cpl(applet); }
+            launch-explorer => { root.launch-explorer(); }
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "photo" : PhotoViewerView {
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "paint" : PaintView {
+            close-requested => { root.active-view = "shell"; }
+        }
+        if active-view == "play" : PlayerView {
+            close-requested => { root.active-view = "shell"; }
+        }
+
+        // Spotlight / Raycast Command Launcher Overlay (Alt + Space)
+        if launcher-open : Rectangle {
+            width: 100%;
+            height: 100%;
+            background: #00000055;
+
+            TouchArea {
+                clicked => { root.launcher-open = false; }
+            }
+
+            Rectangle {
+                width: 620px;
+                height: 410px;
+                x: (parent.width - self.width) / 2;
+                y: 96px;
+                border-radius: Theme.radius-lg;
+                background: Theme.surface-strong;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+                clip: true;
+
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 10px;
+
+                    Rectangle {
+                        height: 48px;
+                        border-radius: Theme.radius-md;
+                        background: Theme.surface;
+                        border-width: 1px;
+                        border-color: Theme.accent;
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 10px;
+                            Text {
+                                text: "Search apps, files, math (128 * 16), or :commands…";
+                                visible: root.launcher-query == "";
+                                color: Theme.text-muted;
+                                font-size: 14px;
+                                vertical-alignment: center;
+                            }
+                            TextInput {
+                                text <=> root.launcher-query;
+                                color: Theme.text-primary;
+                                font-size: 15px;
+                                vertical-alignment: center;
+                                edited => { root.launcher-query-changed(self.text); }
+                                accepted => { root.run-launcher-command(self.text); }
+                            }
+                        }
+                    }
+
+                    if math-result != "" : Rectangle {
+                        height: 42px;
+                        border-radius: Theme.radius-sm;
+                        background: Theme.accent-soft;
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            Text {
+                                text: "= " + root.math-result;
+                                color: Theme.accent;
+                                font-family: Theme.font-mono;
+                                font-size: 16px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    Flickable {
+                        VerticalLayout {
+                            spacing: 4px;
+                            for item in root.launcher-results : Rectangle {
+                                height: 48px;
+                                border-radius: Theme.radius-sm;
+                                background: item-touch.has-hover ? Theme.surface-hover : transparent;
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Text {
+                                            text: item.title;
+                                            color: Theme.text-primary;
+                                            font-size: 14px;
+                                            font-weight: 600;
+                                        }
+                                        Text {
+                                            text: item.subtitle;
+                                            color: Theme.text-secondary;
+                                            font-size: 11.5px;
+                                        }
+                                    }
+                                    Text {
+                                        text: item.kind;
+                                        color: Theme.text-muted;
+                                        font-size: 11px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                                item-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        root.launcher-open = false;
+                                        root.run-launcher-command(item.command);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        Text {
+                            text: Theme.version + "  •  Ctrl+Alt+Shift+E restores Explorer";
+                            color: Theme.text-muted;
+                            font-size: 11px;
+                        }
+                        Text {
+                            text: "RAM " + Math.round(root.ram-used-mb) + " MB";
+                            color: Theme.success;
+                            font-family: Theme.font-mono;
+                            font-size: 11px;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Control Center Flyout (ShellExperienceHost.exe replacement)
+        if control-center-open : Rectangle {
+            width: 340px;
+            height: 360px;
+            x: parent.width - self.width - 16px;
+            y: parent.height - self.height - 64px;
+            border-radius: Theme.radius-lg;
+            background: Theme.surface-strong;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+
+            VerticalLayout {
+                padding: 16px;
+                spacing: 12px;
+
+                Text {
+                    text: "Control Center";
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: Theme.text-primary;
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    PillButton { label: wifi-on ? "Wi-Fi ON" : "Wi-Fi OFF"; primary: wifi-on; clicked => { root.toggle-wifi(); } }
+                    PillButton { label: bluetooth-on ? "BT ON" : "BT OFF"; primary: bluetooth-on; clicked => { root.toggle-bluetooth(); } }
+                    PillButton { label: night-light-on ? "Night ON" : "Night"; primary: night-light-on; clicked => { root.toggle-night-light(); } }
+                }
+
+                Text { text: "Master Volume (" + Math.round(root.volume-level * 100) + "%)"; font-size: 12px; color: Theme.text-secondary; }
+                Rectangle {
+                    height: 10px;
+                    border-radius: 5px;
+                    background: Theme.surface-hover;
+                    Rectangle {
+                        width: parent.width * root.volume-level;
+                        height: 100%;
+                        border-radius: 5px;
+                        background: Theme.accent;
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.volume-level = Math.max(0.0, Math.min(1.0, self.mouse-x / parent.width));
+                            root.set-volume(root.volume-level);
+                        }
+                    }
+                }
+
+                Text { text: "Brightness (" + Math.round(root.brightness-level * 100) + "%)"; font-size: 12px; color: Theme.text-secondary; }
+                Rectangle {
+                    height: 10px;
+                    border-radius: 5px;
+                    background: Theme.surface-hover;
+                    Rectangle {
+                        width: parent.width * root.brightness-level;
+                        height: 100%;
+                        border-radius: 5px;
+                        background: Theme.warning;
+                    }
+                    TouchArea {
+                        clicked => {
+                            root.brightness-level = Math.max(0.1, Math.min(1.0, self.mouse-x / parent.width));
+                            root.set-brightness(root.brightness-level);
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    PillButton { label: "Theme"; clicked => { Theme.dark-mode = !Theme.dark-mode; } }
+                    PillButton { label: "Settings"; clicked => { root.control-center-open = false; root.active-view = "settings"; } }
+                    PillButton { label: "Explorer"; danger: true; clicked => { root.launch-explorer(); } }
+                }
+
+                Text {
+                    text: "Notifications (" + root.notifications.length + ")";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.text-secondary;
+                }
+                for toast in root.notifications : Text {
+                    text: toast.title + " — " + toast.body;
+                    font-size: 11.5px;
+                    color: Theme.text-muted;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Clipboard History & Symbol Picker Flyout (Win + V / Win + .)
+        if clipboard-open : Rectangle {
+            width: 320px;
+            height: 360px;
+            x: parent.width - self.width - 16px;
+            y: parent.height - self.height - 64px;
+            border-radius: Theme.radius-lg;
+            background: Theme.surface-strong;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text { text: "Clipboard History (50 max / 15 MB)"; font-size: 13px; font-weight: 700; color: Theme.text-primary; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    for sym in ["✓", "→", "•", "°", "₹", "★"] : PillButton {
+                        min-width: 34px;
+                        height: 28px;
+                        label: sym;
+                        clicked => { root.insert-symbol(sym); }
+                    }
+                }
+                Flickable {
+                    VerticalLayout {
+                        spacing: 4px;
+                        for clip[idx] in root.clipboard-items : Rectangle {
+                            height: 44px;
+                            border-radius: Theme.radius-sm;
+                            background: clip-touch.has-hover ? Theme.surface-hover : Theme.surface;
+                            HorizontalLayout {
+                                padding: 8px;
+                                Text { text: clip.preview; font-size: 12px; color: Theme.text-primary; overflow: elide; vertical-alignment: center; }
+                            }
+                            clip-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.paste-clip(idx); root.clipboard-open = false; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Modern Glass Taskbar & Dock (explorer.exe replacement)
+        Rectangle {
+            width: parent.width - 24px;
+            height: 50px;
+            x: 12px;
+            y: parent.height - self.height - 8px;
+            border-radius: Theme.radius-lg;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 6px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 4px;
+                    alignment: start;
+                    PillButton { label: "WRM"; primary: true; height: 34px; clicked => { root.launcher-open = !root.launcher-open; } }
+                    IconButton { glyph: "\u{E8B7}"; tooltip: "Files"; active: root.active-view == "files"; clicked => { root.active-view = "files"; } }
+                    IconButton { glyph: "\u{E9D9}"; tooltip: "TaskMgr"; active: root.active-view == "taskmgr"; clicked => { root.active-view = "taskmgr"; } }
+                    IconButton { glyph: "\u{E70F}"; tooltip: "Notepad"; active: root.active-view == "notepad"; clicked => { root.active-view = "notepad"; } }
+                    IconButton { glyph: "\u{E8EF}"; tooltip: "Calc"; active: root.active-view == "calc"; clicked => { root.active-view = "calc"; } }
+                    IconButton { glyph: "\u{E70B}"; tooltip: "Notes"; active: root.active-view == "notes"; clicked => { root.active-view = "notes"; } }
+                    IconButton { glyph: "\u{E91B}"; tooltip: "Photo"; active: root.active-view == "photo"; clicked => { root.active-view = "photo"; } }
+                    IconButton { glyph: "\u{E790}"; tooltip: "Paint"; active: root.active-view == "paint"; clicked => { root.active-view = "paint"; } }
+                    IconButton { glyph: "\u{E768}"; tooltip: "Player"; active: root.active-view == "play"; clicked => { root.active-view = "play"; } }
+                    IconButton { glyph: "\u{E713}"; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.active-view = "settings"; } }
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    PillButton { label: "Clip"; height: 30px; clicked => { root.clipboard-open = !root.clipboard-open; root.control-center-open = false; } }
+                    PillButton { label: root.network-label + " • " + root.battery-label; height: 30px; clicked => { root.control-center-open = !root.control-center-open; root.clipboard-open = false; } }
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: root.clock-time; font-size: 12px; font-weight: 700; color: Theme.text-primary; horizontal-alignment: right; }
+                        Text { text: root.clock-date; font-size: 10px; color: Theme.text-secondary; horizontal-alignment: right; }
+                    }
+                }
+            }
+        }
+    }
+}

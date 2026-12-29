@@ -1,0 +1,93 @@
+import { Theme } from "theme.slint";
+import { PillButton } from "icons.slint";
+import { AppHeader } from "apps.slint";
+
+export component PhotoViewerView inherits Rectangle {
+    in-out property <string> current-file: "No image opened";
+    callback close-requested;
+    background: Theme.bg;
+
+    VerticalLayout {
+        AppHeader { title: "Gallery & Image Viewer"; subtitle: root.current-file + " (PNG, JPG, WEBP, GIF, BMP)"; close-requested => { root.close-requested(); } }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            Rectangle {
+                border-radius: Theme.radius-md;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    padding: 24px;
+                    alignment: center;
+                    Text { text: "Hardware-accelerated viewer with zoom/pan, bottom filmstrip, rotate/crop/resize, and EXIF drawer (src/media/photo.rs)."; font-size: 13px; color: Theme.text-secondary; horizontal-alignment: center; }
+                }
+            }
+        }
+    }
+}
+
+export component PaintView inherits Rectangle {
+    in-out property <string> active-tool: "Brush";
+    callback close-requested;
+    background: Theme.bg;
+
+    VerticalLayout {
+        AppHeader { title: "Sketch & Screenshot Annotator"; subtitle: "Tool: " + root.active-tool; close-requested => { root.close-requested(); } }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 8px;
+                for tool in ["Brush", "Arrow", "Rect", "Text", "Crop", "Undo", "Redo"] : PillButton {
+                    label: tool;
+                    primary: root.active-tool == tool;
+                    clicked => { root.active-tool = tool; }
+                }
+            }
+            Rectangle {
+                border-radius: Theme.radius-md;
+                background: Theme.surface-strong;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    padding: 24px;
+                    alignment: center;
+                    Text { text: "Clean canvas backed by src/media/paint.rs — PNG/JPG/WEBP export."; font-size: 13px; color: Theme.text-secondary; horizontal-alignment: center; }
+                }
+            }
+        }
+    }
+}
+
+export component PlayerView inherits Rectangle {
+    in-out property <bool> playing: false;
+    in-out property <string> speed-label: "1.0×";
+    callback close-requested;
+    background: Theme.bg;
+
+    VerticalLayout {
+        AppHeader { title: "WRM Media Player"; subtitle: "Windows Media Foundation (mfplay.dll)"; close-requested => { root.close-requested(); } }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            Rectangle {
+                height: 220px;
+                border-radius: Theme.radius-md;
+                background: #000000aa;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    alignment: center;
+                    Text { text: playing ? "Playing via Media Foundation" : "Open an MP3, WAV, MP4, or MKV with --play <file>"; color: #e2e8f0; font-size: 14px; horizontal-alignment: center; }
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: center;
+                PillButton { label: playing ? "Pause" : "Play"; primary: true; clicked => { root.playing = !root.playing; } }
+                PillButton { label: "Speed " + root.speed-label; clicked => { root.speed-label = root.speed-label == "1.0×" ? "1.5×" : (root.speed-label == "1.5×" ? "2.0×" : "1.0×"); } }
+            }
+        }
+    }
+}

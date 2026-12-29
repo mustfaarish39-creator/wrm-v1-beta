@@ -1,0 +1,75 @@
+import { Theme } from "theme.slint";
+
+export component IconButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> tooltip;
+    in property <bool> active: false;
+    callback clicked;
+
+    width: 38px;
+    height: 38px;
+    border-radius: Theme.radius-sm;
+    background: touch.pressed
+        ? Theme.accent-soft
+        : (touch.has-hover || active ? Theme.surface-hover : transparent);
+    animate background { duration: 120ms; }
+
+    Text {
+        text: glyph;
+        font-family: "Segoe Fluent Icons";
+        font-size: 16px;
+        color: active ? Theme.accent : Theme.text-primary;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if active : Rectangle {
+        y: parent.height - 4px;
+        x: (parent.width - 14px) / 2;
+        width: 14px;
+        height: 3px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component PillButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    callback clicked;
+
+    height: 34px;
+    min-width: 72px;
+    border-radius: Theme.radius-pill;
+    background: primary
+        ? (touch.has-hover ? #0ea5e9 : Theme.accent)
+        : (danger ? (touch.has-hover ? #ef4444 : #dc2626cc) : (touch.has-hover ? Theme.surface-hover : Theme.surface));
+    border-width: primary || danger ? 0px : 1px;
+    border-color: Theme.border;
+    animate background { duration: 120ms; }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        alignment: center;
+        Text {
+            text: label;
+            font-family: Theme.font-ui;
+            font-size: 13px;
+            font-weight: 600;
+            color: (primary || danger) ? #ffffff : Theme.text-primary;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
