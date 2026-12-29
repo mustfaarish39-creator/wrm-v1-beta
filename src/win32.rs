@@ -378,7 +378,7 @@ pub fn run_guard_loop(_parent_pid: u32) {}
 pub fn find_wrm_hwnd() -> Option<isize> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    let wide: Vec<u16> = "WRM v1 Beta 3\0".encode_utf16().collect();
+    let wide: Vec<u16> = "WRM v1 Beta 5\0".encode_utf16().collect();
     unsafe {
         FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
             .ok()
@@ -448,4 +448,67 @@ pub fn sample_cpu_percent_light(prev_idle: &mut u64, prev_total: &mut u64) -> f3
 #[cfg(not(windows))]
 pub fn sample_cpu_percent_light(_prev_idle: &mut u64, _prev_total: &mut u64) -> f32 {
     3.5
+}
+
+fn resolve_shield_script(script_name: &str) -> Option<std::path::PathBuf> {
+    let candidate = crate::config::exe_dir().join(script_name);
+    if candidate.exists() {
+        return Some(candidate);
+    }
+    let fallback = std::path::PathBuf::from(r"C:\Program Files\WRM").join(script_name);
+    if fallback.exists() {
+        return Some(fallback);
+    }
+    None
+}
+
+/// Immediately stops heavy stock Windows shell host processes (Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost)
+/// in user space so older shell UI services do not hold RAM while WRM is running.
+pub fn reclaim_old_shell_bloat() {
+    #[cfg(windows)]
+    {
+        let script = "foreach ($p in @('Widgets','WidgetService','SearchHost','StartMenuExperienceHost','ShellExperienceHost')) { Get-Process -Name $p -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }";
+        let _ = Command::new("powershell.exe")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", script])
+            .spawn();
+    }
+}
+
+/// Backs up and stops older RAM-hungry Windows services & shell policies (UAC prompt if not already Admin).
+pub fn enable_service_shield() {
+    reclaim_old_shell_bloat();
+    #[cfg(windows)]
+    {
+        if let Some(script) = resolve_shield_script("Enable-Service-Shield.ps1") {
+            let _ = Command::new("powershell.exe")
+                .args([
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    &script.display().to_string(),
+                    "-Silent",
+                ])
+                .spawn();
+        }
+    }
+}
+
+/// Restores backed-up Windows services & policies from `%APPDATA%\WRM\services_backup.json`.
+pub fn restore_service_shield() {
+    #[cfg(windows)]
+    {
+        if let Some(script) = resolve_shield_script("Restore-Service-Shield.ps1") {
+            let _ = Command::new("powershell.exe")
+                .args([
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    &script.display().to_string(),
+                    "-Silent",
+                ])
+                .spawn();
+        }
+    }
 }

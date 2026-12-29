@@ -1,29 +1,28 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.5",
   "section": "projects",
   "category": "Projects",
   "type": "project",
   "platform": "Windows 10/11 x64",
   "developer": "M Networks Global",
   "status": "beta",
-  "ramBudget": "Lazy on-demand (~20-35 MB idle w/ WorkingSet trim, 80-150 MB active cap)",
-  "description": "WRM v1 Beta 3: Clean-room Floating Glass Islands & Dynamic Center Pill Windows 10/11 shell in pure Rust. Features cursor-triggered Auto-Hide Glass Dock, wallpaper-adaptive colors, 2FA/OTP auto-copy pill, Focus Timer, AI Plan Quota Rings, live Window Switcher (Alt+Q), crash-guard recovery (--guard / --try / --restore), and WRM's full built-in utility suite (Files, TaskMgr, Notepad, Calc, Notes, Settings, Photo, Paint, Player) loaded lazily on demand and freed when closed + OPTIMIZE WINDOW.",
+  "ramBudget": "Lazy on-demand (~20-35 MB idle w/ WorkingSet trim) + Old Windows Services RAM Shield",
+  "description": "WRM v1 Beta 5: Clean-room Floating Glass Islands & Dynamic Center Pill Windows 10/11 shell in pure Rust with Automatic Old-Services RAM Shield. Installing WRM automatically backs up and stops RAM-heavy old Windows services and shell hosts (SysMain, WSearch, DiagTrack, DoSvc, Xbox services, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost, Edge Startup Boost), and Uninstall.bat or Settings cleanly restores every service. Includes cursor-triggered Auto-Hide Glass Dock, wallpaper-adaptive colors, 2FA/OTP copy pill, Focus Timer, AI Quota Rings, Window Switcher (Alt+Q), crash-guard recovery (--guard / --try / --restore), full utility suite, and OPTIMIZE WINDOW.",
   "keyFeatures": [
+    "Automatic Old-Services RAM Shield: backs up & stops SysMain, WSearch, DiagTrack, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost & Edge Startup Boost",
+    "100% Reversible: Uninstall.bat & Settings 'Restore Old Services' restore exact original service StartupTypes & policies",
     "Floating Glass Islands + Cursor Auto-Hide Dock (glides open on bottom hover, auto-trims RAM when hidden)",
     "Wallpaper-adaptive glass accent extraction + custom wallpaper picker",
     "Dynamic Center Pill (1-click 2FA/OTP copy, Focus Timer, Media Waveform, AI Quota Rings, Screen Clip)",
     "On-demand lazy app memory + WorkingSet trim on idle/close (zero wasted RAM until opened)",
-    "Live Window Switcher (Alt+Q / Ctrl+Alt+Tab) with focus & close",
+    "Live Window Switcher (Alt+Q / Ctrl+Alt+Tab) & Alt+Space Spotlight launcher",
     "Bulletproof safety: <1 MB crash-guard (--guard), side-by-side preview (--try), --restore & Ctrl+Alt+Shift+E",
-    "Spotlight / Raycast launcher (Alt+Space) with fuzzy search, math evaluator & :commands",
-    "Visible colorful icons + custom + Add Dock App pinning",
-    "Full built-in suite: Files, TaskMgr, Notepad, Calc, Notes, Quick Settings (.cpl), Photo, Paint, Player",
-    "Bundled OPTIMIZE WINDOW (Safe Apply + Full Revert) toolkit & guide"
+    "Full built-in suite: Files, TaskMgr, Notepad, Calc, Notes, Quick Settings (.cpl), Photo, Paint, Player + OPTIMIZE WINDOW"
   ],
-  "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools or admin needed for --try mode.",
+  "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta3-win64.zip",
+  "bundle": "WRM-v1-Beta5-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

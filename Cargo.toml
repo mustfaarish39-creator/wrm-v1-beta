@@ -1,6 +1,6 @@
 [package]
 name = "wrm"
-version = "1.0.0-beta.3"
+version = "1.0.0-beta.5"
 edition = "2021"
 authors = ["M Networks Global"]
 description = "WRM (Windows Replacement Manager / Minimal Shell) — ultra-efficient floating glass Windows shell & built-in utility suite in pure Rust."

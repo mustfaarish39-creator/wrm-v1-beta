@@ -47,7 +47,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 3";
+    title: "WRM v1 Beta 5";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -137,6 +137,8 @@ export component WrmShellWindow inherits Window {
     callback toggle-night-light();
     callback toggle-auto-hide();
     callback trim-ram-now();
+    callback enable-service-shield();
+    callback restore-service-shield();
     callback dock-edge-hovered();
     callback copy-otp();
     callback start-focus-timer(int);
@@ -225,7 +227,7 @@ export component WrmShellWindow inherits Window {
                 spacing: 8px;
                 alignment: space-between;
                 Text {
-                    text: root.safe-try-mode ? "WRM Beta 3 (--try)" : "WRM Beta 3";
+                    text: root.safe-try-mode ? "WRM Beta 5 (--try)" : "WRM Beta 5";
                     font-size: 11px;
                     font-weight: 700;
                     color: Theme.accent;
@@ -294,6 +296,8 @@ export component WrmShellWindow inherits Window {
                 safe-try-mode: root.safe-try-mode;
                 toggle-auto-hide() => { root.toggle-auto-hide(); }
                 trim-ram-now() => { root.trim-ram-now(); }
+                enable-service-shield() => { root.enable-service-shield(); }
+                restore-service-shield() => { root.restore-service-shield(); }
                 pick-wallpaper() => { root.pick-wallpaper(); }
                 reset-wallpaper() => { root.reset-wallpaper(); }
                 open-cpl(applet) => { root.open-cpl(applet); }

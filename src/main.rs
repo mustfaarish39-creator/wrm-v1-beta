@@ -257,6 +257,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let is_try_mode = matches!(mode, LaunchMode::Shell { try_mode: true });
     if matches!(mode, LaunchMode::Shell { try_mode: false }) {
         win32::spawn_crash_guard();
+        win32::reclaim_old_shell_bloat();
     }
 
     let ui = WrmShellWindow::new()?;
@@ -365,6 +366,12 @@ fn main() -> Result<(), slint::PlatformError> {
 
     ui.on_trim_ram_now(|| {
         win32::trim_working_set();
+    });
+    ui.on_enable_service_shield(|| {
+        win32::enable_service_shield();
+    });
+    ui.on_restore_service_shield(|| {
+        win32::restore_service_shield();
     });
 
     // Launcher (Lazy scan on open)

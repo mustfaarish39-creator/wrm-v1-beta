@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title WRM v1 Beta - Installer
+title WRM v1 Beta 5 - Installer & Service RAM Shield
 
 :: Self-elevate to Administrator via UAC
 net session >nul 2>&1
@@ -16,42 +16,43 @@ set "DATA_DIR=%APPDATA%\WRM"
 set "BACKUP_REG=%DATA_DIR%\registry_backup.reg"
 
 echo ============================================================
-echo        WRM v1 Beta (Windows Replacement Manager)
+echo     WRM v1 Beta 5 (Windows Replacement + Service Shield)
 echo ============================================================
 echo.
 
 if not exist "%SRC_DIR%WRM.exe" (
     echo [ERROR] WRM.exe was not found next to Install.bat!
-    echo If you downloaded the source bundle, run Build-WRM-Windows.bat first
-    echo or download the prebuilt WRM.exe from GitHub Actions.
+    echo Please download WRM-v1-Beta5-win64.zip from M APP BUILDER STORE.
     echo.
     pause
     exit /b 1
 )
 
-echo [1/4] Creating folders...
+echo [1/5] Copying WRM.exe and Service Shield scripts to %INSTALL_DIR%...
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
 if not exist "%DATA_DIR%" mkdir "%DATA_DIR%"
 copy /Y "%SRC_DIR%WRM.exe" "%INSTALL_DIR%\WRM.exe" >nul
+if exist "%SRC_DIR%Enable-Service-Shield.ps1" copy /Y "%SRC_DIR%Enable-Service-Shield.ps1" "%INSTALL_DIR%\Enable-Service-Shield.ps1" >nul
+if exist "%SRC_DIR%Restore-Service-Shield.ps1" copy /Y "%SRC_DIR%Restore-Service-Shield.ps1" "%INSTALL_DIR%\Restore-Service-Shield.ps1" >nul
 if exist "%SRC_DIR%assets\icon.ico" (
     if not exist "%INSTALL_DIR%\assets" mkdir "%INSTALL_DIR%\assets"
     copy /Y "%SRC_DIR%assets\icon.ico" "%INSTALL_DIR%\assets\icon.ico" >nul
 )
 
-echo [2/4] Backing up existing registry keys to %BACKUP_REG%...
+echo [2/5] Backing up existing Winlogon & file associations to %DATA_DIR%...
 if not exist "%BACKUP_REG%" (
     reg export "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" "%DATA_DIR%\winlogon_backup.reg" /y >nul 2>&1
     reg export "HKCU\Software\Classes" "%DATA_DIR%\classes_backup.reg" /y >nul 2>&1
     (
         echo Windows Registry Editor Version 5.00
-        echo ; WRM v1 Beta backup saved on %DATE% %TIME%
+        echo ; WRM v1 Beta 5 backup saved on %DATE% %TIME%
     ) > "%BACKUP_REG%"
 )
 
-echo [3/4] Setting per-user Winlogon Shell to WRM.exe...
+echo [3/5] Setting per-user Winlogon Shell to WRM.exe...
 reg add "HKCU\Software\Microsoft\Windows NT\CurrentVersion\Winlogon" /v Shell /t REG_SZ /d "\"%INSTALL_DIR%\WRM.exe\"" /f >nul
 
-echo [4/4] Registering CLI file associations...
+echo [4/5] Registering CLI file associations...
 call :assoc_file ".txt"  "WRM.Notepad" "--notepad"
 call :assoc_file ".log"  "WRM.Notepad" "--notepad"
 call :assoc_file ".md"   "WRM.Notepad" "--notepad"
@@ -65,14 +66,20 @@ call :assoc_file ".wav"  "WRM.Play"    "--play"
 call :assoc_file ".mp4"  "WRM.Play"    "--play"
 call :assoc_file ".mkv"  "WRM.Play"    "--play"
 
+echo [5/5] Enabling WRM Service RAM Shield (stopping heavy old Windows services)...
+if exist "%INSTALL_DIR%\Enable-Service-Shield.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%INSTALL_DIR%\Enable-Service-Shield.ps1" -Silent
+)
+
 echo.
 echo ============================================================
-echo   WRM v1 Beta installed to: %INSTALL_DIR%\WRM.exe
+echo   WRM v1 Beta 5 installed to: %INSTALL_DIR%\WRM.exe
+echo   Old Windows Services backed up ^& stopped to save RAM!
 echo   Emergency Recovery Key  : Ctrl + Alt + Shift + E
-echo   To restore Explorer     : Run Uninstall.bat anytime!
+echo   To restore Explorer ^& Services: Run Uninstall.bat anytime!
 echo ============================================================
 echo.
-set /p RESTART="Sign out now to activate WRM v1 Beta? (Y/N): "
+set /p RESTART="Sign out now to switch desktop to WRM v1 Beta 5? (Y/N): "
 if /I "%RESTART%"=="Y" shutdown /l
 pause
 exit /b 0

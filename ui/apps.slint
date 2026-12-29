@@ -388,6 +388,8 @@ export component SettingsView inherits Rectangle {
     in property <bool> safe-try-mode: false;
     callback toggle-auto-hide();
     callback trim-ram-now();
+    callback enable-service-shield();
+    callback restore-service-shield();
     callback pick-wallpaper();
     callback reset-wallpaper();
     callback open-cpl(string);
@@ -408,6 +410,12 @@ export component SettingsView inherits Rectangle {
                 PillButton { label: "Trim Idle RAM"; clicked => { root.trim-ram-now(); } }
                 PillButton { label: "Emergency Explorer.exe"; danger: true; clicked => { root.launch-explorer(); } }
             }
+            Text { text: "Old Windows Services RAM Shield (Stops DiagTrack, SysMain, WSearch, Widgets, SearchHost)"; font-size: 13px; font-weight: 700; color: Theme.text-primary; }
+            HorizontalLayout {
+                spacing: 10px;
+                PillButton { label: "Stop Old Services (Save RAM)"; primary: true; clicked => { root.enable-service-shield(); } }
+                PillButton { label: "Restore Old Services"; clicked => { root.restore-service-shield(); } }
+            }
             Text { text: "Legacy Windows Control Applets"; font-size: 14px; font-weight: 700; color: Theme.text-primary; }
             HorizontalLayout {
                 spacing: 8px;
@@ -427,7 +435,7 @@ export component SettingsView inherits Rectangle {
                     padding: 16px;
                     spacing: 4px;
                     Text { text: "About " + Theme.version + (root.safe-try-mode ? " (Safe --try Preview)" : ""); font-size: 14px; font-weight: 700; color: Theme.text-primary; }
-                    Text { text: "Floating wallpaper-tinted glass dock with cursor auto-hide, Dynamic Center Pill (OTP copy, Focus Timer, AI Quota Rings, Audio Waveform), live Alt+Tab/Alt+Q Switcher, on-demand lazy app memory + WorkingSet trim, crash-guard recovery (--guard / --restore), and full built-in suite. Emergency shortcut: Ctrl + Alt + Shift + E."; font-size: 12.5px; color: Theme.text-secondary; wrap: word-wrap; }
+                    Text { text: "Floating wallpaper-tinted glass dock with cursor auto-hide, Dynamic Center Pill (OTP copy, Focus Timer, AI Quota Rings, Audio Waveform), live Alt+Q Switcher, on-demand lazy app memory + WorkingSet trim, automatic Old-Services RAM Shield, crash-guard recovery (--guard / --restore), and full built-in suite. Emergency shortcut: Ctrl + Alt + Shift + E."; font-size: 12.5px; color: Theme.text-secondary; wrap: word-wrap; }
                 }
             }
         }
