@@ -133,19 +133,21 @@ export component NotepadView inherits Rectangle {
 
     VerticalLayout {
         AppHeader { title: "WRM Editor"; subtitle: "Tabbed code & text editor (JSON, Markdown, Rust, Python, TXT)"; close-requested => { root.close-requested(); } }
-        Rectangle {
-            margin: 16px;
-            border-radius: Theme.radius-md;
-            background: Theme.surface-strong;
-            border-width: 1px;
-            border-color: Theme.border;
-            VerticalLayout {
-                padding: 14px;
-                TextInput {
-                    text <=> root.buffer;
-                    font-family: Theme.font-mono;
-                    font-size: 13.5px;
-                    color: Theme.text-primary;
+        VerticalLayout {
+            padding: 16px;
+            Rectangle {
+                border-radius: Theme.radius-md;
+                background: Theme.surface-strong;
+                border-width: 1px;
+                border-color: Theme.border;
+                VerticalLayout {
+                    padding: 14px;
+                    TextInput {
+                        text <=> root.buffer;
+                        font-family: Theme.font-mono;
+                        font-size: 13.5px;
+                        color: Theme.text-primary;
+                    }
                 }
             }
         }
