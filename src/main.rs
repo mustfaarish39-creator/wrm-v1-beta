@@ -887,49 +887,22 @@ fn main() -> Result<(), slint::PlatformError> {
 
     // Global hotkeys including mandatory Ctrl+Alt+Shift+E emergency explorer.exe recovery
     let hk_weak = ui.as_weak();
-    let dir_hk = current_dir.clone();
     win32::spawn_global_hotkey_listener(move |action| {
-        let dir_hk = dir_hk.clone();
         let _ = slint::invoke_from_event_loop({
             let hk_weak = hk_weak.clone();
             move || {
                 if let Some(ui) = hk_weak.upgrade() {
                     match action {
-                        win32::HotkeyAction::Spotlight => {
-                            let next = !ui.get_launcher_open();
-                            ui.set_launcher_open(next);
-                            if next {
-                                let items = shell::launcher::search_items("")
-                                    .into_iter()
-                                    .map(|it| LauncherItem {
-                                        title: it.title.into(),
-                                        subtitle: it.subtitle.into(),
-                                        command: it.command.into(),
-                                        kind: it.kind.into(),
-                                    })
-                                    .collect::<Vec<_>>();
-                                ui.set_launcher_results(ModelRc::from(Rc::new(VecModel::from(items))));
-                            }
-                        }
-                        win32::HotkeyAction::Files => open_utility_view(&ui, "files", &dir_hk, None),
-                        win32::HotkeyAction::TaskManager => open_utility_view(&ui, "taskmgr", &dir_hk, None),
-                        win32::HotkeyAction::Settings => open_utility_view(&ui, "settings", &dir_hk, None),
+                        win32::HotkeyAction::Spotlight => ui.invoke_open_launcher(),
+                        win32::HotkeyAction::Files => ui.invoke_open_view("files".into()),
+                        win32::HotkeyAction::TaskManager => ui.invoke_open_view("taskmgr".into()),
+                        win32::HotkeyAction::Settings => ui.invoke_open_view("settings".into()),
                         win32::HotkeyAction::ClipboardHistory | win32::HotkeyAction::SymbolPicker => {
-                            let next = !ui.get_clipboard_open();
-                            ui.set_clipboard_open(next);
-                            if next {
-                                sync_clipboard_and_otp(&ui);
-                            }
+                            ui.invoke_open_clipboard();
                         }
                         win32::HotkeyAction::ScreenClipper => ui.set_clipper_open(true),
                         win32::HotkeyAction::Terminal => win32::launch_terminal(),
-                        win32::HotkeyAction::WindowSwitcher => {
-                            let next = !ui.get_switcher_open();
-                            ui.set_switcher_open(next);
-                            if next {
-                                populate_switcher(&ui);
-                            }
-                        }
+                        win32::HotkeyAction::WindowSwitcher => ui.invoke_open_switcher(),
                         win32::HotkeyAction::EmergencyExplorer => {}
                     }
                 }
