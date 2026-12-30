@@ -55,7 +55,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 12";
+    title: "WRM v1 Beta 13";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -214,6 +214,26 @@ export component WrmShellWindow inherits Window {
     callback photo-open();
     callback player-open();
     callback player-toggle();
+
+    // Global keyboard FocusScope (Escape dismisses active flyouts just like Windows 11)
+    FocusScope {
+        width: 100%;
+        height: 100%;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if root.launcher-open || root.control-center-open || root.clipboard-open || root.switcher-open || root.pill-open || root.clipper-open {
+                    root.launcher-open = false;
+                    root.start-all-apps-open = false;
+                    root.control-center-open = false;
+                    root.clipboard-open = false;
+                    root.switcher-open = false;
+                    root.pill-open = false;
+                    root.clipper-open = false;
+                    return accept;
+                }
+            }
+            return reject;
+        }
 
     // Windows 11 Desktop Surface
     Rectangle {
@@ -1475,5 +1495,6 @@ export component WrmShellWindow inherits Window {
                 }
             }
         }
+    }
     }
 }

@@ -1,7 +1,7 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.12",
+  "version": "1.0.0-beta.13",
   "section": "projects",
   "category": "Projects",
   "type": "project",
@@ -9,20 +9,19 @@
   "developer": "M Networks Global",
   "status": "beta",
   "ramBudget": "Under 50 MB active RAM (Zero-GPU Software Renderer + WorkingSet Trim + Old Services RAM Shield)",
-  "description": "WRM v1 Beta 12: Polished Windows 11 Dark Mica Desktop, Start Menu ('All apps' + 2x2 Recommended + User Avatar footer), Acrylic Taskbar, Live Pill, Clipboard, Switcher, and ALL built-in utilities (Files, TaskMgr, Notepad, Calc, Notes, Settings, Photo, Paint, Player) in pure Rust — zero neon/AI clutter, running strictly under 50 MB active RAM on real Windows 10/11 PCs.",
+  "description": "WRM v1 Beta 13: Authentic Windows 11 Dark Mica shell & complete built-in suite in pure Rust under 50 MB RAM, preserving native Windows 11 shortcuts for every replaced feature (Win/Ctrl+Esc Start, Win+S/Q/R Search, Win+E Files, Win+I Settings, Win+A/X Quick Settings, Win+N/W Pill, Win+V & Win+./; Clipboard/Symbols, Win+Tab/Alt+Q Switcher, Win+D/M Show Desktop, Win+Shift+S/PrintScreen Clip, Ctrl+Shift+Esc TaskMgr, Win+Enter Terminal, Esc dismiss, Ctrl+Alt+Shift+E Emergency Explorer).",
   "keyFeatures": [
+    "Same Native Windows 11 Shortcuts Kept Everywhere: Win tap / Ctrl+Esc (Start), Win+S/Q/R (Search), Win+E (Files), Win+I (Settings), Win+A/X (Quick Settings), Win+N/W (Live Pill), Win+V & Win+./; (Clipboard & Symbols), Win+Tab/Alt+Q (Task View), Win+D/M (Show Desktop), Win+Shift+S/PrtSc (Screen Clip), Ctrl+Shift+Esc (TaskMgr), Esc (Dismiss)",
     "Authentic Windows 11 Dark Mica UI Across All 16 Components (Zero Neon): Desktop, Start Menu, All apps, Quick Settings, Live Pill, Clipboard, Alt+Q Switcher, Files, Task Manager, Notepad, Calculator, Sticky Notes, Settings, Photo, Paint & Player",
-    "Razor-Sharp 48x48 Icons (Zero Blur): Native 48x48 PrivateExtractIconsW + IShellItemImageFactory + Lanczos3 downscale (1:1 on Desktop, 2:1 on Taskbar)",
-    "Real 3rd-Party App Icon Extraction: IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder for Win32, UWP/Store apps, Desktop shortcuts, Search, Start Menu, Switcher & live running Taskbar windows",
-    "Under 50 MB Real RAM: pure CPU software compositing (no OpenGL/WGL driver bloat) + 1280x720 capped wallpaper + EmptyWorkingSet trim",
+    "Razor-Sharp 48x48 Icons (Zero Blur) + Real 3rd-Party Icon Extraction (Win32, .lnk, .url, UWP)",
+    "Under 50 MB Real RAM: pure CPU software compositing + 1280x720 capped wallpaper + EmptyWorkingSet trim",
     "Automatic Old-Services RAM Shield: backs up & stops SysMain, WSearch, DiagTrack, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost & Edge Startup Boost",
     "100% Reversible: Uninstall.bat & Settings 'Restore Old Services' restore exact original service StartupTypes & policies",
-    "Cursor Auto-Hide Dock toggle + dynamic Center Pill + Live Window Switcher (Alt+Q) & Alt+Space Spotlight launcher",
     "Bulletproof safety: <1 MB crash-guard (--guard), side-by-side preview (--try), --restore & Ctrl+Alt+Shift+E",
-    "Full built-in suite: Files, TaskMgr, Notepad, Calc, Notes, Quick Settings (.cpl), Photo, Paint, Player + OPTIMIZE WINDOW + guide.pdf"
+    "Full built-in suite + OPTIMIZE WINDOW + guide.pdf"
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta12-win64.zip",
+  "bundle": "WRM-v1-Beta13-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

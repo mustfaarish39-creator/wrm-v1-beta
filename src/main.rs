@@ -1240,7 +1240,49 @@ fn main() -> Result<(), slint::PlatformError> {
             move || {
                 if let Some(ui) = hk_weak.upgrade() {
                     match action {
-                        win32::HotkeyAction::Spotlight => ui.invoke_open_launcher(),
+                        win32::HotkeyAction::StartMenu | win32::HotkeyAction::Spotlight => {
+                            ui.invoke_open_launcher();
+                        }
+                        win32::HotkeyAction::QuickSettings => {
+                            let next = !ui.get_control_center_open();
+                            ui.set_control_center_open(next);
+                            if next {
+                                ui.set_launcher_open(false);
+                                ui.set_start_all_apps_open(false);
+                                ui.set_clipboard_open(false);
+                                ui.set_pill_open(false);
+                                ui.set_switcher_open(false);
+                            }
+                        }
+                        win32::HotkeyAction::NotificationsPill => {
+                            let next = !ui.get_pill_open();
+                            ui.set_pill_open(next);
+                            if next {
+                                ui.set_launcher_open(false);
+                                ui.set_start_all_apps_open(false);
+                                ui.set_control_center_open(false);
+                                ui.set_clipboard_open(false);
+                                ui.set_switcher_open(false);
+                            }
+                        }
+                        win32::HotkeyAction::ShowDesktop | win32::HotkeyAction::MinimizeAll => {
+                            ui.set_launcher_open(false);
+                            ui.set_start_all_apps_open(false);
+                            ui.set_control_center_open(false);
+                            ui.set_clipboard_open(false);
+                            ui.set_pill_open(false);
+                            ui.set_switcher_open(false);
+                            if ui.get_active_view() != "shell" {
+                                free_lazy_view_memory(&ui);
+                            }
+                            win32::toggle_show_desktop(matches!(
+                                action,
+                                win32::HotkeyAction::MinimizeAll
+                            ));
+                        }
+                        win32::HotkeyAction::FocusTaskbar => {
+                            ui.set_dock_revealed(true);
+                        }
                         win32::HotkeyAction::Files => ui.invoke_open_view("files".into()),
                         win32::HotkeyAction::TaskManager => ui.invoke_open_view("taskmgr".into()),
                         win32::HotkeyAction::Settings => ui.invoke_open_view("settings".into()),
@@ -1344,7 +1386,7 @@ fn main() -> Result<(), slint::PlatformError> {
                                 timestamp: "1m ago".into(),
                             },
                             ClipboardItem {
-                                preview: "WRM v1 Beta 12 — Windows 11 Dark Mica Shell".into(),
+                                preview: "WRM v1 Beta 13 — Windows 11 Dark Mica Shell".into(),
                                 kind: "text".into(),
                                 timestamp: "3m ago".into(),
                             },
@@ -1401,7 +1443,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     if ui.get_notepad_buffer().is_empty() {
                         ui.set_notepad_file("README.txt".into());
                         ui.set_notepad_buffer(
-                            "WRM v1 Beta 12 - Minimal Windows 11 Replacement Shell\n\
+                            "WRM v1 Beta 13 - Minimal Windows 11 Replacement Shell\n\
                             ====================================================\n\
                             - Idle shell memory: < 50 MB RAM (Software Fluent UI)\n\
                             - Emergency Explorer recovery: Ctrl + Alt + Shift + E\n\

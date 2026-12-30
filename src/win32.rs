@@ -5,15 +5,21 @@ use std::process::Command;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HotkeyAction {
-    Spotlight,         // Alt + Space
+    StartMenu,         // Win tap / Ctrl + Esc
+    Spotlight,         // Win + S / Win + Q / Win + R / Alt + Space
+    QuickSettings,     // Win + A / Win + X
+    NotificationsPill, // Win + N / Win + W
+    ShowDesktop,       // Win + D / Win + M (minimize_only handled via param or separate)
+    MinimizeAll,       // Win + M
+    FocusTaskbar,      // Win + B / Win + T
     Files,             // Win + E
     TaskManager,       // Ctrl + Shift + Esc
     Settings,          // Win + I
     ClipboardHistory,  // Win + V
-    SymbolPicker,      // Win + .
-    ScreenClipper,     // PrintScreen / Win + Shift + S
+    SymbolPicker,      // Win + . / Win + ;
+    ScreenClipper,     // Win + Shift + S / PrintScreen
     Terminal,          // Win + Enter
-    WindowSwitcher,    // Alt + Q / Ctrl+Alt+Tab
+    WindowSwitcher,    // Win + Tab / Ctrl + Alt + Tab / Alt + Q
     EmergencyExplorer, // Ctrl + Alt + Shift + E
 }
 
@@ -153,44 +159,124 @@ pub fn register_appbar(hwnd_raw: isize, height_px: i32) {
 #[cfg(not(windows))]
 pub fn register_appbar(_hwnd_raw: isize, _height_px: i32) {}
 
-/// Spawns global hotkey listener thread (Ctrl+Alt+Shift+E emergency recovery + shell shortcuts).
+/// Spawns global hotkey listener thread (all native Windows 11 shortcuts + Ctrl+Alt+Shift+E recovery).
 #[cfg(windows)]
 pub fn spawn_global_hotkey_listener(on_action: impl Fn(HotkeyAction) + Send + 'static) {
-    use windows::Win32::Foundation::HWND;
+    use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows::Win32::System::Threading::GetCurrentThreadId;
     use windows::Win32::UI::Input::KeyboardAndMouse::{
-        RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VK_ESCAPE, VK_RETURN,
-        VK_SNAPSHOT, VK_SPACE, VK_TAB,
+        RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, VK_ESCAPE,
+        VK_RETURN, VK_SNAPSHOT, VK_SPACE, VK_TAB,
     };
-    use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CallNextHookEx, FindWindowW, GetMessageW, PostThreadMessageW, SetWindowsHookExW,
+        KBDLLHOOKSTRUCT, MSG, WH_KEYBOARD_LL, WM_APP, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP,
+        WM_SYSKEYDOWN, WM_SYSKEYUP,
+    };
+
+    static HOTKEY_THREAD_ID: AtomicU32 = AtomicU32::new(0);
+    static WIN_KEY_DOWN: AtomicBool = AtomicBool::new(false);
+    static WIN_SOLO: AtomicBool = AtomicBool::new(false);
+
+    unsafe extern "system" fn win_tap_hook_proc(
+        code: i32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> LRESULT {
+        if code >= 0 && lparam.0 != 0 {
+            let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
+            let msg = wparam.0 as u32;
+            let is_win = kb.vkCode == 0x5B || kb.vkCode == 0x5C;
+            if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
+                if is_win {
+                    if !WIN_KEY_DOWN.swap(true, Ordering::SeqCst) {
+                        WIN_SOLO.store(true, Ordering::SeqCst);
+                    }
+                } else {
+                    WIN_SOLO.store(false, Ordering::SeqCst);
+                }
+            } else if msg == WM_KEYUP || msg == WM_SYSKEYUP {
+                if is_win {
+                    WIN_KEY_DOWN.store(false, Ordering::SeqCst);
+                    if WIN_SOLO.swap(false, Ordering::SeqCst) {
+                        let tid = HOTKEY_THREAD_ID.load(Ordering::SeqCst);
+                        if tid != 0 {
+                            let _ = PostThreadMessageW(tid, WM_APP + 1, WPARAM(0), LPARAM(0));
+                        }
+                    }
+                }
+            }
+        }
+        CallNextHookEx(None, code, wparam, lparam)
+    }
 
     std::thread::spawn(move || unsafe {
+        HOTKEY_THREAD_ID.store(GetCurrentThreadId(), Ordering::SeqCst);
         let none = HWND::default();
+
+        // Native Windows 11 shortcuts for replaced shell components (+ WRM fallbacks)
         let _ = RegisterHotKey(none, 1, MOD_ALT | MOD_NOREPEAT, VK_SPACE.0 as u32);
         let _ = RegisterHotKey(none, 2, MOD_WIN | MOD_NOREPEAT, 'E' as u32);
         let _ = RegisterHotKey(none, 3, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_ESCAPE.0 as u32);
         let _ = RegisterHotKey(none, 4, MOD_WIN | MOD_NOREPEAT, 'I' as u32);
         let _ = RegisterHotKey(none, 5, MOD_WIN | MOD_NOREPEAT, 'V' as u32);
-        let _ = RegisterHotKey(none, 6, MOD_WIN | MOD_NOREPEAT, 0xBE); // VK_OEM_PERIOD
+        let _ = RegisterHotKey(none, 6, MOD_WIN | MOD_NOREPEAT, 0xBE); // Win + .
         let _ = RegisterHotKey(none, 7, MOD_NOREPEAT, VK_SNAPSHOT.0 as u32);
         let _ = RegisterHotKey(none, 8, MOD_WIN | MOD_NOREPEAT, VK_RETURN.0 as u32);
         let _ = RegisterHotKey(none, 9, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_TAB.0 as u32);
         let _ = RegisterHotKey(none, 10, MOD_ALT | MOD_NOREPEAT, 'Q' as u32);
+        let _ = RegisterHotKey(none, 11, MOD_CONTROL | MOD_NOREPEAT, VK_ESCAPE.0 as u32);
+        let _ = RegisterHotKey(none, 12, MOD_WIN | MOD_NOREPEAT, 'S' as u32);
+        let _ = RegisterHotKey(none, 13, MOD_WIN | MOD_NOREPEAT, 'Q' as u32);
+        let _ = RegisterHotKey(none, 14, MOD_WIN | MOD_NOREPEAT, 'R' as u32);
+        let _ = RegisterHotKey(none, 15, MOD_WIN | MOD_NOREPEAT, 'A' as u32);
+        let _ = RegisterHotKey(none, 16, MOD_WIN | MOD_NOREPEAT, 'X' as u32);
+        let _ = RegisterHotKey(none, 17, MOD_WIN | MOD_NOREPEAT, 'N' as u32);
+        let _ = RegisterHotKey(none, 18, MOD_WIN | MOD_NOREPEAT, 'W' as u32);
+        let _ = RegisterHotKey(none, 19, MOD_WIN | MOD_NOREPEAT, 'D' as u32);
+        let _ = RegisterHotKey(none, 20, MOD_WIN | MOD_NOREPEAT, 'M' as u32);
+        let _ = RegisterHotKey(none, 21, MOD_WIN | MOD_NOREPEAT, 'B' as u32);
+        let _ = RegisterHotKey(none, 22, MOD_WIN | MOD_NOREPEAT, 'T' as u32);
+        let _ = RegisterHotKey(none, 23, MOD_WIN | MOD_NOREPEAT, 0xBA); // Win + ;
+        let _ = RegisterHotKey(none, 24, MOD_WIN | MOD_SHIFT | MOD_NOREPEAT, 'S' as u32);
+        let _ = RegisterHotKey(none, 25, MOD_WIN | MOD_NOREPEAT, VK_TAB.0 as u32);
         // Emergency Recovery: Ctrl + Alt + Shift + E -> C:\Windows\explorer.exe
         let _ = RegisterHotKey(none, 99, MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 'E' as u32);
 
+        // Only hook bare Windows key tap when explorer.exe (Shell_TrayWnd) is replaced
+        let tray_cls: Vec<u16> = "Shell_TrayWnd\0".encode_utf16().collect();
+        let explorer_running = FindWindowW(PCWSTR(tray_cls.as_ptr()), PCWSTR::null())
+            .map(|h| !h.0.is_null())
+            .unwrap_or(false);
+        let _win_hook = if !explorer_running {
+            SetWindowsHookExW(WH_KEYBOARD_LL, Some(win_tap_hook_proc), None, 0).ok()
+        } else {
+            None
+        };
+
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, none, 0, 0).as_bool() {
-            if msg.message == WM_HOTKEY {
+            if msg.message == WM_APP + 1 {
+                on_action(HotkeyAction::StartMenu);
+            } else if msg.message == WM_HOTKEY {
                 match msg.wParam.0 {
-                    1 => on_action(HotkeyAction::Spotlight),
+                    1 | 12 | 13 | 14 => on_action(HotkeyAction::Spotlight),
                     2 => on_action(HotkeyAction::Files),
                     3 => on_action(HotkeyAction::TaskManager),
                     4 => on_action(HotkeyAction::Settings),
                     5 => on_action(HotkeyAction::ClipboardHistory),
-                    6 => on_action(HotkeyAction::SymbolPicker),
-                    7 => on_action(HotkeyAction::ScreenClipper),
+                    6 | 23 => on_action(HotkeyAction::SymbolPicker),
+                    7 | 24 => on_action(HotkeyAction::ScreenClipper),
                     8 => on_action(HotkeyAction::Terminal),
-                    9 | 10 => on_action(HotkeyAction::WindowSwitcher),
+                    9 | 10 | 25 => on_action(HotkeyAction::WindowSwitcher),
+                    11 => on_action(HotkeyAction::StartMenu),
+                    15 | 16 => on_action(HotkeyAction::QuickSettings),
+                    17 | 18 => on_action(HotkeyAction::NotificationsPill),
+                    19 => on_action(HotkeyAction::ShowDesktop),
+                    20 => on_action(HotkeyAction::MinimizeAll),
+                    21 | 22 => on_action(HotkeyAction::FocusTaskbar),
                     99 => {
                         launch_explorer_emergency();
                         on_action(HotkeyAction::EmergencyExplorer);
@@ -338,6 +424,45 @@ pub fn close_window_hwnd(hwnd_raw: isize) {
 #[cfg(not(windows))]
 pub fn close_window_hwnd(_hwnd_raw: isize) {}
 
+/// Minimizes all visible desktop windows (Win+M) or toggles Show Desktop / Restore (Win+D).
+#[cfg(windows)]
+pub fn toggle_show_desktop(minimize_only: bool) {
+    use std::sync::{Mutex, OnceLock};
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_MINIMIZE, SW_RESTORE};
+
+    static SAVED_MINIMIZED: OnceLock<Mutex<Vec<isize>>> = OnceLock::new();
+    let store = SAVED_MINIMIZED.get_or_init(|| Mutex::new(Vec::new()));
+
+    let wins = crate::shell::taskbar::list_top_level_windows();
+    let active: Vec<isize> = wins
+        .iter()
+        .filter(|w| !w.is_minimized)
+        .map(|w| w.hwnd)
+        .collect();
+
+    unsafe {
+        if !active.is_empty() || minimize_only {
+            for &hwnd_raw in &active {
+                let _ = ShowWindow(HWND(hwnd_raw as *mut core::ffi::c_void), SW_MINIMIZE);
+            }
+            if !minimize_only && !active.is_empty() {
+                if let Ok(mut guard) = store.lock() {
+                    *guard = active;
+                }
+            }
+        } else if let Ok(mut guard) = store.lock() {
+            for &hwnd_raw in guard.iter() {
+                let _ = ShowWindow(HWND(hwnd_raw as *mut core::ffi::c_void), SW_RESTORE);
+            }
+            guard.clear();
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn toggle_show_desktop(_minimize_only: bool) {}
+
 /// Spawns tiny `<1 MB` crash-guard companion process (`WRM.exe --guard <pid>`)
 /// so if WRM ever exits unexpectedly without `--quit`, Windows `explorer.exe` is restored automatically.
 pub fn spawn_crash_guard() {
@@ -378,7 +503,7 @@ pub fn run_guard_loop(_parent_pid: u32) {}
 pub fn find_wrm_hwnd() -> Option<isize> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    let wide: Vec<u16> = "WRM v1 Beta 12\0".encode_utf16().collect();
+    let wide: Vec<u16> = "WRM v1 Beta 13\0".encode_utf16().collect();
     unsafe {
         FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
             .ok()
