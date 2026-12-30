@@ -378,7 +378,7 @@ pub fn run_guard_loop(_parent_pid: u32) {}
 pub fn find_wrm_hwnd() -> Option<isize> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    let wide: Vec<u16> = "WRM v1 Beta 9\0".encode_utf16().collect();
+    let wide: Vec<u16> = "WRM v1 Beta 10\0".encode_utf16().collect();
     unsafe {
         FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
             .ok()
@@ -513,14 +513,14 @@ pub fn restore_service_shield() {
     }
 }
 
-/// Converts a Windows `HICON` into a compact 32x32 RGBA `slint::Image` (4 KB total, zero shell cache bloat)
-/// and frees all Win32 GDI/icon handles immediately.
+/// Converts a Windows `HICON` into a crisp native RGBA `slint::Image` (48x48 target)
+/// reading the HICON's actual pixel dimensions without blurry 32px forced scaling.
 #[cfg(windows)]
 unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::HICON) -> Option<slint::Image> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Gdi::{
-        CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, BITMAPINFO,
-        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP,
+        BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
     };
     use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
 
@@ -534,14 +534,40 @@ unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::H
         return None;
     }
 
+    let mut w: i32 = 48;
+    let mut h: i32 = 48;
+    if !info.hbmColor.is_invalid() {
+        let mut bmp = BITMAP::default();
+        if GetObjectW(
+            HGDIOBJ(info.hbmColor.0),
+            core::mem::size_of::<BITMAP>() as i32,
+            Some(&mut bmp as *mut _ as *mut core::ffi::c_void),
+        ) != 0
+        {
+            w = bmp.bmWidth.max(1);
+            h = bmp.bmHeight.abs().max(1);
+        }
+    } else if !info.hbmMask.is_invalid() {
+        let mut bmp = BITMAP::default();
+        if GetObjectW(
+            HGDIOBJ(info.hbmMask.0),
+            core::mem::size_of::<BITMAP>() as i32,
+            Some(&mut bmp as *mut _ as *mut core::ffi::c_void),
+        ) != 0
+        {
+            w = bmp.bmWidth.max(1);
+            h = (bmp.bmHeight.abs() / 2).max(1);
+        }
+    }
+
     let hdc = GetDC(HWND::default());
     let mem_dc = CreateCompatibleDC(hdc);
 
     let mut bmi = BITMAPINFO {
         bmiHeader: BITMAPINFOHEADER {
             biSize: core::mem::size_of::<BITMAPINFOHEADER>() as u32,
-            biWidth: 32,
-            biHeight: -32, // Top-down RGBA layout
+            biWidth: w,
+            biHeight: -h, // Top-down RGBA layout
             biPlanes: 1,
             biBitCount: 32,
             biCompression: BI_RGB.0,
@@ -550,14 +576,15 @@ unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::H
         ..Default::default()
     };
 
-    let mut bgra = vec![0u8; 32 * 32 * 4];
+    let px_bytes = (w as usize) * (h as usize) * 4;
+    let mut bgra = vec![0u8; px_bytes];
     let mut ok = false;
     if !info.hbmColor.is_invalid() {
         let scan = GetDIBits(
             mem_dc,
             info.hbmColor,
             0,
-            32,
+            h as u32,
             Some(bgra.as_mut_ptr() as *mut core::ffi::c_void),
             &mut bmi,
             DIB_RGB_COLORS,
@@ -566,14 +593,14 @@ unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::H
     }
 
     let has_alpha = ok && bgra.chunks_exact(4).any(|px| px[3] != 0);
-    let mut mask_bgra = vec![0u8; 32 * 32 * 4];
+    let mut mask_bgra = vec![0u8; px_bytes];
     if ok && !has_alpha && !info.hbmMask.is_invalid() {
         let mut mask_bmi = bmi;
         let _ = GetDIBits(
             mem_dc,
             info.hbmMask,
             0,
-            32,
+            h as u32,
             Some(mask_bgra.as_mut_ptr() as *mut core::ffi::c_void),
             &mut mask_bmi,
             DIB_RGB_COLORS,
@@ -594,7 +621,7 @@ unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::H
         return None;
     }
 
-    let mut rgba = vec![0u8; 32 * 32 * 4];
+    let mut rgba = vec![0u8; px_bytes];
     for (idx, (src, dst)) in bgra.chunks_exact(4).zip(rgba.chunks_exact_mut(4)).enumerate() {
         dst[0] = src[2];
         dst[1] = src[1];
@@ -608,7 +635,25 @@ unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::H
         };
     }
 
-    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, 32, 32);
+    if w > 64 || h > 64 {
+        if let Some(raw_img) = image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
+            let resized = image::imageops::resize(
+                &raw_img,
+                48,
+                48,
+                image::imageops::FilterType::Lanczos3,
+            );
+            let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                resized.as_raw(),
+                48,
+                48,
+            );
+            return Some(slint::Image::from_rgba8(buf));
+        }
+        return None;
+    }
+
+    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, w as u32, h as u32);
     Some(slint::Image::from_rgba8(buf))
 }
 
@@ -728,18 +773,18 @@ unsafe fn hbitmap_to_slint_image(
         dst[3] = a;
     }
 
-    if w > 40 || h > 40 {
+    if w > 64 || h > 64 {
         if let Some(raw_img) = image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
             let resized = image::imageops::resize(
                 &raw_img,
-                36,
-                36,
-                image::imageops::FilterType::Triangle,
+                48,
+                48,
+                image::imageops::FilterType::Lanczos3,
             );
             let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
                 resized.as_raw(),
-                36,
-                36,
+                48,
+                48,
             );
             return Some(slint::Image::from_rgba8(buf));
         }
@@ -777,7 +822,7 @@ unsafe fn extract_via_shell_item_image_factory(parsing_name: &str) -> Option<sli
     let factory: IShellItemImageFactory =
         SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).ok()?;
     let hbmp = factory
-        .GetImage(SIZE { cx: 36, cy: 36 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
+        .GetImage(SIZE { cx: 48, cy: 48 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
         .ok()?;
     hbitmap_to_slint_image(hbmp, true)
 }
@@ -1000,7 +1045,7 @@ pub fn enumerate_apps_folder(limit: usize) -> Vec<InstalledAppEntry> {
                     .ok()
                     .and_then(|fac| {
                         fac.GetImage(
-                            SIZE { cx: 36, cy: 36 },
+                            SIZE { cx: 48, cy: 48 },
                             SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK,
                         )
                         .ok()
@@ -1112,19 +1157,49 @@ pub fn extract_window_exe_and_icon(_hwnd_raw: isize) -> (Option<String>, Option<
     (None, None)
 }
 
-/// Extracts a specific indexed icon directly from a Windows binary/DLL (e.g., `imageres.dll`, `shell32.dll`, `taskmgr.exe`).
+/// Extracts a specific indexed icon directly from a Windows binary/DLL at crisp 48x48 native size
+/// (e.g., `imageres.dll`, `shell32.dll`, `taskmgr.exe`) via `PrivateExtractIconsW`.
 #[cfg(windows)]
 pub fn extract_indexed_icon(module_path: &str, index: i32) -> Option<slint::Image> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::Shell::ExtractIconExW;
     use windows::Win32::UI::WindowsAndMessaging::HICON;
 
+    #[link(name = "user32")]
+    extern "system" {
+        fn PrivateExtractIconsW(
+            sz_file_name: *const u16,
+            n_icon_index: i32,
+            cx_icon: i32,
+            cy_icon: i32,
+            phicon: *mut HICON,
+            piconid: *mut u32,
+            n_icons: u32,
+            flags: u32,
+        ) -> u32;
+    }
+
     let wide: Vec<u16> = module_path.encode_utf16().chain(std::iter::once(0)).collect();
     let mut hicon = HICON::default();
+    let mut icon_id: u32 = 0;
     unsafe {
-        let count = ExtractIconExW(PCWSTR(wide.as_ptr()), index, Some(&mut hicon), None, 1);
-        if count > 0 && !hicon.is_invalid() {
+        let count = PrivateExtractIconsW(
+            wide.as_ptr(),
+            index,
+            48,
+            48,
+            &mut hicon,
+            &mut icon_id,
+            1,
+            0,
+        );
+        if count > 0 && count != u32::MAX && !hicon.is_invalid() {
             return hicon_to_slint_image(hicon);
+        }
+        let mut fallback = HICON::default();
+        let ex_count = ExtractIconExW(PCWSTR(wide.as_ptr()), index, Some(&mut fallback), None, 1);
+        if ex_count > 0 && !fallback.is_invalid() {
+            return hicon_to_slint_image(fallback);
         }
     }
     None

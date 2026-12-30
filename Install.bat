@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title WRM v1 Beta 9 - Installer & Service RAM Shield
+title WRM v1 Beta 10 - Installer & Service RAM Shield
 
 :: Self-elevate to Administrator via UAC
 net session >nul 2>&1
@@ -16,13 +16,13 @@ set "DATA_DIR=%APPDATA%\WRM"
 set "BACKUP_REG=%DATA_DIR%\registry_backup.reg"
 
 echo ============================================================
-echo     WRM v1 Beta 9 (Windows Replacement + Service Shield)
+echo     WRM v1 Beta 10 (Windows Replacement + Service Shield)
 echo ============================================================
 echo.
 
 if not exist "%SRC_DIR%WRM.exe" (
     echo [ERROR] WRM.exe was not found next to Install.bat!
-    echo Please download WRM-v1-Beta9-win64.zip from M APP BUILDER STORE.
+    echo Please download WRM-v1-Beta10-win64.zip from M APP BUILDER STORE.
     echo.
     pause
     exit /b 1
@@ -45,7 +45,7 @@ if not exist "%BACKUP_REG%" (
     reg export "HKCU\Software\Classes" "%DATA_DIR%\classes_backup.reg" /y >nul 2>&1
     (
         echo Windows Registry Editor Version 5.00
-        echo ; WRM v1 Beta 9 backup saved on %DATE% %TIME%
+        echo ; WRM v1 Beta 10 backup saved on %DATE% %TIME%
     ) > "%BACKUP_REG%"
 )
 
@@ -73,13 +73,13 @@ if exist "%INSTALL_DIR%\Enable-Service-Shield.ps1" (
 
 echo.
 echo ============================================================
-echo   WRM v1 Beta 9 installed to: %INSTALL_DIR%\WRM.exe
+echo   WRM v1 Beta 10 installed to: %INSTALL_DIR%\WRM.exe
 echo   Old Windows Services backed up ^& stopped to save RAM!
 echo   Emergency Recovery Key  : Ctrl + Alt + Shift + E
 echo   To restore Explorer ^& Services: Run Uninstall.bat anytime!
 echo ============================================================
 echo.
-set /p RESTART="Sign out now to switch desktop to WRM v1 Beta 9? (Y/N): "
+set /p RESTART="Sign out now to switch desktop to WRM v1 Beta 10? (Y/N): "
 if /I "%RESTART%"=="Y" shutdown /l
 pause
 exit /b 0

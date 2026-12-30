@@ -220,19 +220,19 @@ export component StartGridTile inherits Rectangle {
     callback clicked;
 
     width: 84px;
-    height: 76px;
+    height: 78px;
     border-radius: 6px;
     background: touch.pressed ? #ffffff22 : (touch.has-hover ? Theme.surface-hover : transparent);
     animate background { duration: 100ms; }
 
     VerticalLayout {
-        padding: 6px;
+        padding: 5px;
         spacing: 5px;
         alignment: center;
         HorizontalLayout {
             alignment: center;
-            if has-icon : Image { width: 30px; height: 30px; source: root.icon-image; image-fit: contain; }
-            if !has-icon : FluentFallbackGlyph { glyph-size: 28px; kind: root.icon-kind; tint: root.badge-color; }
+            if has-icon : Image { width: 34px; height: 34px; source: root.icon-image; image-fit: contain; }
+            if !has-icon : FluentFallbackGlyph { glyph-size: 32px; kind: root.icon-kind; tint: root.badge-color; }
         }
         Text {
             text: root.label;
@@ -257,8 +257,8 @@ export component DesktopShortcut inherits Rectangle {
     in property <color> badge-color: #60cdff;
     callback clicked;
 
-    width: 78px;
-    height: 78px;
+    width: 82px;
+    height: 88px;
     border-radius: 6px;
     background: touch.pressed ? #ffffff2e : (touch.has-hover ? #ffffff1a : transparent);
     border-width: touch.has-hover ? 1px : 0px;
@@ -266,52 +266,59 @@ export component DesktopShortcut inherits Rectangle {
     animate background { duration: 100ms; }
 
     VerticalLayout {
-        padding: 5px;
+        padding-top: 4px;
+        padding-bottom: 3px;
+        padding-left: 3px;
+        padding-right: 3px;
         spacing: 4px;
-        alignment: center;
+        alignment: start;
 
         HorizontalLayout {
             alignment: center;
             if has-icon : Image {
-                width: 36px;
-                height: 36px;
+                width: 48px;
+                height: 48px;
                 source: root.icon-image;
                 image-fit: contain;
             }
             if !has-icon : FluentFallbackGlyph {
-                glyph-size: 34px;
+                glyph-size: 46px;
                 kind: root.icon-kind;
                 tint: root.badge-color;
             }
         }
 
         Rectangle {
-            height: 18px;
+            height: 28px;
             background: transparent;
             Text {
                 x: 1px;
                 y: 1px;
                 width: parent.width;
+                height: parent.height;
                 text: root.label;
                 font-family: Theme.font-ui;
-                font-size: 11px;
+                font-size: 11.5px;
                 font-weight: 500;
-                color: #000000c8;
+                color: #000000dc;
                 horizontal-alignment: center;
-                vertical-alignment: center;
+                vertical-alignment: top;
+                wrap: word-wrap;
                 overflow: elide;
             }
             Text {
                 x: 0px;
                 y: 0px;
                 width: parent.width;
+                height: parent.height;
                 text: root.label;
                 font-family: Theme.font-ui;
-                font-size: 11px;
+                font-size: 11.5px;
                 font-weight: 500;
                 color: #ffffff;
                 horizontal-alignment: center;
-                vertical-alignment: center;
+                vertical-alignment: top;
+                wrap: word-wrap;
                 overflow: elide;
             }
         }

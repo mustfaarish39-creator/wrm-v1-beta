@@ -1,7 +1,7 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.9",
+  "version": "1.0.0-beta.10",
   "section": "projects",
   "category": "Projects",
   "type": "project",
@@ -9,8 +9,9 @@
   "developer": "M Networks Global",
   "status": "beta",
   "ramBudget": "Under 50 MB active RAM (Zero-GPU Software Renderer + WorkingSet Trim + Old Services RAM Shield)",
-  "description": "WRM v1 Beta 9: Authentic Windows 11 Desktop, Start Menu ('All apps' + Pinned third-party apps) & Acrylic Taskbar shell in pure Rust — running strictly under 50 MB RAM on real Windows 10/11 PCs. Uses 4-stage Win32/COM/Shell icon extraction (IShellItemImageFactory, IShellLinkW, .url IconFile, SHGetFileInfoW & shell:AppsFolder) to render real crisp icons for third-party Win32, Desktop, Start Menu, UWP/Store apps, Search results, Window Switcher, and live running Taskbar apps.",
+  "description": "WRM v1 Beta 10: Authentic Windows 11 Desktop, Start Menu ('All apps' + Pinned third-party apps) & Acrylic Taskbar shell in pure Rust — running strictly under 50 MB private/active RAM on real Windows 10/11 PCs. Extracts crisp native 48x48 icons (PrivateExtractIconsW + IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder + Lanczos3 downscale) with zero blur across 21 Desktop shortcuts (3 columns, 2-line labels), Start Menu, Search results, Window Switcher, and live running Taskbar apps.",
   "keyFeatures": [
+    "Razor-Sharp 48x48 Icons (Zero Blur): Native 48x48 PrivateExtractIconsW + IShellItemImageFactory + Lanczos3 downscale (1:1 on Desktop, 2:1 on Taskbar) + 2-line wrapped drop-shadow Desktop labels (up to 21 shortcuts)",
     "Real 3rd-Party App Icon Extraction: IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder for Win32, UWP/Store apps, Desktop shortcuts, Search, Start Menu, Switcher & live running Taskbar windows",
     "Under 50 MB Real RAM: pure CPU software compositing (no OpenGL/WGL driver bloat) + 1280x720 capped wallpaper + EmptyWorkingSet trim",
     "Exact Windows 11 Look: drop-shadow desktop labels (no boxes), 48px centered Acrylic taskbar, Start Menu with Pinned + 'All apps >' + Username footer, 3x2 Fluent Quick Settings & Show Desktop sliver",
@@ -24,6 +25,6 @@
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta9-win64.zip",
+  "bundle": "WRM-v1-Beta10-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

@@ -273,7 +273,7 @@ fn load_desktop_shortcuts(ui: &WrmShellWindow) {
         a.0.cmp(&b.0)
             .then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase()))
     });
-    raw_paths.truncate(14);
+    raw_paths.truncate(21);
 
     let mut list: Vec<DockAppItem> = raw_paths
         .into_iter()
@@ -289,13 +289,19 @@ fn load_desktop_shortcuts(ui: &WrmShellWindow) {
         })
         .collect();
 
-    let col2: Vec<DockAppItem> = if list.len() > 7 {
+    let mut col2: Vec<DockAppItem> = if list.len() > 7 {
         list.split_off(7)
+    } else {
+        Vec::new()
+    };
+    let col3: Vec<DockAppItem> = if col2.len() > 7 {
+        col2.split_off(7)
     } else {
         Vec::new()
     };
     ui.set_desktop_apps(ModelRc::from(Rc::new(VecModel::from(list))));
     ui.set_desktop_apps_col2(ModelRc::from(Rc::new(VecModel::from(col2))));
+    ui.set_desktop_apps_col3(ModelRc::from(Rc::new(VecModel::from(col3))));
 }
 
 fn load_installed_third_party_apps(ui: &WrmShellWindow) {

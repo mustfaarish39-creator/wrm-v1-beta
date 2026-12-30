@@ -55,7 +55,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 9";
+    title: "WRM v1 Beta 10";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -115,6 +115,7 @@ export component WrmShellWindow inherits Window {
 
     in-out property <[DockAppItem]> desktop-apps: [];
     in-out property <[DockAppItem]> desktop-apps-col2: [];
+    in-out property <[DockAppItem]> desktop-apps-col3: [];
     in-out property <[DockAppItem]> start-pinned-apps: [];
     in-out property <[DockAppItem]> all-apps: [];
     in-out property <[DockAppItem]> running-apps: [];
@@ -245,15 +246,15 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Authentic Windows 11 Desktop Icons — all built-in tools + User & Public Desktop shortcuts
+        // Authentic Windows 11 Desktop Icons — crisp 48x48 built-in tools + User & Public Desktop shortcuts
         if active-view == "shell" : HorizontalLayout {
-            x: 12px;
-            y: 12px;
-            spacing: 8px;
+            x: 10px;
+            y: 10px;
+            spacing: 6px;
             alignment: start;
 
             VerticalLayout {
-                spacing: 6px;
+                spacing: 4px;
                 alignment: start;
                 DesktopShortcut { label: "This PC";     has-icon: root.has-icon-thispc;  icon-image: root.icon-thispc;  icon-kind: "thispc";  badge-color: #60cdff; clicked => { root.open-view("files"); } }
                 DesktopShortcut { label: "Recycle Bin"; has-icon: root.has-icon-recycle; icon-image: root.icon-recycle; icon-kind: "recycle"; badge-color: #94a3b8; clicked => { root.open-view("files"); } }
@@ -265,7 +266,7 @@ export component WrmShellWindow inherits Window {
             }
 
             VerticalLayout {
-                spacing: 6px;
+                spacing: 4px;
                 alignment: start;
                 DesktopShortcut { label: "Photo";       has-icon: root.has-icon-photo;     icon-image: root.icon-photo;     icon-kind: "photo";     badge-color: #f472b6; clicked => { root.open-view("photo"); } }
                 DesktopShortcut { label: "Paint";       has-icon: root.has-icon-paint;     icon-image: root.icon-paint;     icon-kind: "paint";     badge-color: #a78bfa; clicked => { root.open-view("paint"); } }
@@ -277,7 +278,7 @@ export component WrmShellWindow inherits Window {
             }
 
             if root.desktop-apps.length > 0 : VerticalLayout {
-                spacing: 6px;
+                spacing: 4px;
                 alignment: start;
                 for dapp in root.desktop-apps : DesktopShortcut {
                     label: dapp.name;
@@ -290,9 +291,22 @@ export component WrmShellWindow inherits Window {
             }
 
             if root.desktop-apps-col2.length > 0 : VerticalLayout {
-                spacing: 6px;
+                spacing: 4px;
                 alignment: start;
                 for dapp in root.desktop-apps-col2 : DesktopShortcut {
+                    label: dapp.name;
+                    has-icon: dapp.has-icon;
+                    icon-image: dapp.icon-image;
+                    icon-kind: "app";
+                    badge-color: dapp.color;
+                    clicked => { root.launch-dock-app(dapp.path); }
+                }
+            }
+
+            if root.desktop-apps-col3.length > 0 : VerticalLayout {
+                spacing: 4px;
+                alignment: start;
+                for dapp in root.desktop-apps-col3 : DesktopShortcut {
                     label: dapp.name;
                     has-icon: dapp.has-icon;
                     icon-image: dapp.icon-image;

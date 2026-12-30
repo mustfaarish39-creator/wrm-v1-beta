@@ -1,10 +1,15 @@
 ================================================================
-  WRM v1 Beta 9 - Windows Replacement Manager / Minimal Shell
+  WRM v1 Beta 10 - Windows Replacement Manager / Minimal Shell
   By M Networks Global (Projects Release)
 ================================================================
 
-1. WHAT'S NEW IN WRM v1 BETA 9
-------------------------------
+1. WHAT'S NEW IN WRM v1 BETA 10
+-------------------------------
+- Razor-Sharp 48x48 Desktop Icons & 2-Line Labels (Zero Blur):
+  Upgraded PrivateExtractIconsW (48x48), IShellItemImageFactory (48x48),
+  native HICON BITMAP sizing, and Lanczos3 downscaling so Desktop icons
+  match Windows 11's crisp 48x48 grid across up to 21 desktop shortcuts (3 cols)
+  plus Start Menu tiles (34x34) and Taskbar icons (24x24, exact 2:1 scale).
 - Full 3rd-Party App Icon Extraction (Win32, .lnk, .url & UWP/Store Apps):
   4-stage icon extractor (IShellItemImageFactory + IShellLinkW + .url +
   shell:AppsFolder) renders real icons on Desktop, Start Menu Pinned Row 3,
