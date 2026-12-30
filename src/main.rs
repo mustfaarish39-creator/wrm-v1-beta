@@ -230,7 +230,7 @@ fn load_desktop_shortcuts(ui: &WrmShellWindow) {
     }
 
     let mut seen = std::collections::HashSet::new();
-    let mut list = Vec::new();
+    let mut raw_paths: Vec<(u8, String, String)> = Vec::new();
     for desktop in dirs_to_scan {
         if let Ok(entries) = std::fs::read_dir(desktop) {
             for entry in entries.flatten() {
@@ -253,24 +253,41 @@ fn load_desktop_shortcuts(ui: &WrmShellWindow) {
                 if !seen.insert(name.to_lowercase()) {
                     continue;
                 }
-                let path_str = p.display().to_string();
-                let icon = win32::extract_file_icon(&path_str);
-                list.push(DockAppItem {
-                    name: name.into(),
-                    path: path_str.into(),
-                    has_icon: icon.is_some(),
-                    icon_image: icon.unwrap_or_default(),
-                    color: slint::Color::from_argb_u8(255, 96, 165, 250),
-                });
-                if list.len() >= 14 {
-                    break;
-                }
+                let ext = p
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .unwrap_or("")
+                    .to_lowercase();
+                let prio = if ext == "lnk" || ext == "url" || ext == "exe" {
+                    0u8
+                } else {
+                    1u8
+                };
+                raw_paths.push((prio, name, p.display().to_string()));
             }
         }
-        if list.len() >= 14 {
-            break;
-        }
     }
+
+    // Prioritize third-party app shortcuts (`.lnk`, `.url`, `.exe`) before folders/docs
+    raw_paths.sort_by(|a, b| {
+        a.0.cmp(&b.0)
+            .then_with(|| a.1.to_lowercase().cmp(&b.1.to_lowercase()))
+    });
+    raw_paths.truncate(14);
+
+    let mut list: Vec<DockAppItem> = raw_paths
+        .into_iter()
+        .map(|(_, name, path_str)| {
+            let icon = win32::extract_file_icon(&path_str);
+            DockAppItem {
+                name: name.into(),
+                path: path_str.into(),
+                has_icon: icon.is_some(),
+                icon_image: icon.unwrap_or_default(),
+                color: slint::Color::from_argb_u8(255, 96, 165, 250),
+            }
+        })
+        .collect();
 
     let col2: Vec<DockAppItem> = if list.len() > 7 {
         list.split_off(7)
@@ -279,6 +296,52 @@ fn load_desktop_shortcuts(ui: &WrmShellWindow) {
     };
     ui.set_desktop_apps(ModelRc::from(Rc::new(VecModel::from(list))));
     ui.set_desktop_apps_col2(ModelRc::from(Rc::new(VecModel::from(col2))));
+}
+
+fn load_installed_third_party_apps(ui: &WrmShellWindow) {
+    let mut seen = std::collections::HashSet::new();
+    let mut all: Vec<DockAppItem> = Vec::new();
+
+    // 1. Installed Win32 + Microsoft Store / UWP apps via shell:AppsFolder
+    for app in win32::enumerate_apps_folder(28) {
+        let low = app.name.to_lowercase();
+        if !seen.insert(low) {
+            continue;
+        }
+        all.push(DockAppItem {
+            name: app.name.into(),
+            path: app.command.into(),
+            has_icon: app.icon.is_some(),
+            icon_image: app.icon.unwrap_or_default(),
+            color: slint::Color::from_argb_u8(255, 96, 205, 255),
+        });
+    }
+
+    // 2. Fallback / additional Start Menu `.lnk`/`.url`/`.exe` shortcuts
+    if all.len() < 32 {
+        for sr in shell::launcher::list_start_menu_apps(32) {
+            let low = sr.title.to_lowercase();
+            if !seen.insert(low) {
+                continue;
+            }
+            let icon = win32::extract_file_icon(&sr.command);
+            all.push(DockAppItem {
+                name: sr.title.into(),
+                path: sr.command.into(),
+                has_icon: icon.is_some(),
+                icon_image: icon.unwrap_or_default(),
+                color: slint::Color::from_argb_u8(255, 96, 165, 250),
+            });
+            if all.len() >= 36 {
+                break;
+            }
+        }
+    }
+
+    all.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    let pinned: Vec<DockAppItem> = all.iter().take(6).cloned().collect();
+    ui.set_start_pinned_apps(ModelRc::from(Rc::new(VecModel::from(pinned))));
+    ui.set_all_apps(ModelRc::from(Rc::new(VecModel::from(all))));
 }
 
 fn populate_files(ui: &WrmShellWindow, dir: &std::path::Path) {
@@ -321,16 +384,74 @@ fn populate_taskmgr(ui: &WrmShellWindow) {
     ui.set_process_entries(ModelRc::from(Rc::new(VecModel::from(rows))));
 }
 
-fn populate_switcher(ui: &WrmShellWindow) {
+fn resolve_window_icon(
+    hwnd: isize,
+    cache: &mut std::collections::HashMap<String, Option<slint::Image>>,
+) -> Option<slint::Image> {
+    let (exe_opt, hicon_opt) = win32::extract_window_exe_and_icon(hwnd);
+    if let Some(ref exe) = exe_opt {
+        let low = exe.to_lowercase();
+        let is_uwp_host = low.ends_with("applicationframehost.exe");
+        if is_uwp_host && hicon_opt.is_some() {
+            return hicon_opt;
+        }
+        if let Some(cached) = cache.get(&low) {
+            if cached.is_some() {
+                return cached.clone();
+            }
+        } else {
+            let img = win32::extract_file_icon(exe).or(hicon_opt.clone());
+            if cache.len() >= 36 {
+                cache.clear();
+            }
+            cache.insert(low, img.clone());
+            if img.is_some() {
+                return img;
+            }
+        }
+    }
+    hicon_opt
+}
+
+fn populate_switcher(
+    ui: &WrmShellWindow,
+    cache: &mut std::collections::HashMap<String, Option<slint::Image>>,
+) {
     let wins = shell::taskbar::list_top_level_windows()
         .into_iter()
-        .map(|w| WindowSwitchItem {
-            hwnd_id: w.hwnd.to_string().into(),
-            title: w.title.into(),
-            minimized: w.is_minimized,
+        .map(|w| {
+            let icon = resolve_window_icon(w.hwnd, cache);
+            WindowSwitchItem {
+                hwnd_id: w.hwnd.to_string().into(),
+                title: w.title.into(),
+                minimized: w.is_minimized,
+                has_icon: icon.is_some(),
+                icon_image: icon.unwrap_or_default(),
+            }
         })
         .collect::<Vec<_>>();
     ui.set_switch_windows(ModelRc::from(Rc::new(VecModel::from(wins))));
+}
+
+fn refresh_running_taskbar_apps(
+    ui: &WrmShellWindow,
+    cache: &mut std::collections::HashMap<String, Option<slint::Image>>,
+) {
+    let apps: Vec<DockAppItem> = shell::taskbar::list_top_level_windows()
+        .into_iter()
+        .take(6)
+        .map(|w| {
+            let icon = resolve_window_icon(w.hwnd, cache);
+            DockAppItem {
+                name: w.title.into(),
+                path: w.hwnd.to_string().into(),
+                has_icon: icon.is_some(),
+                icon_image: icon.unwrap_or_default(),
+                color: slint::Color::from_argb_u8(255, 96, 205, 255),
+            }
+        })
+        .collect();
+    ui.set_running_apps(ModelRc::from(Rc::new(VecModel::from(apps))));
 }
 
 fn parse_hex_color(hex: &str) -> Option<slint::Color> {
@@ -471,9 +592,20 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_auto_hide_dock(settings.auto_hide_dock);
     ui.set_safe_try_mode(is_try_mode);
     ui.set_shell_fullscreen(!is_try_mode);
+    let username = std::env::var("USERNAME")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "Windows User".to_string());
+    ui.set_current_user_name(username.into());
     load_builtin_windows_icons(&ui);
     load_desktop_shortcuts(&ui);
+    load_installed_third_party_apps(&ui);
     ui.set_dock_apps(to_dock_models(&settings.dock_apps));
+
+    let window_icon_cache = Rc::new(RefCell::new(
+        std::collections::HashMap::<String, Option<slint::Image>>::new(),
+    ));
+    refresh_running_taskbar_apps(&ui, &mut window_icon_cache.borrow_mut());
 
     let current_dir = Rc::new(RefCell::new(
         dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")),
@@ -600,17 +732,27 @@ fn main() -> Result<(), slint::PlatformError> {
         if let Some(ui) = ui_weak.upgrade() {
             let next = !ui.get_launcher_open();
             ui.set_launcher_open(next);
+            ui.set_start_all_apps_open(false);
             ui.set_pill_open(false);
             ui.set_control_center_open(false);
             ui.set_clipboard_open(false);
             if next {
                 let items = shell::launcher::search_items("")
                     .into_iter()
-                    .map(|it| LauncherItem {
-                        title: it.title.into(),
-                        subtitle: it.subtitle.into(),
-                        command: it.command.into(),
-                        kind: it.kind.into(),
+                    .map(|it| {
+                        let icon = if !it.command.starts_with(':') {
+                            win32::extract_file_icon(&it.command)
+                        } else {
+                            None
+                        };
+                        LauncherItem {
+                            title: it.title.into(),
+                            subtitle: it.subtitle.into(),
+                            command: it.command.into(),
+                            kind: it.kind.into(),
+                            has_icon: icon.is_some(),
+                            icon_image: icon.unwrap_or_default(),
+                        }
                     })
                     .collect::<Vec<_>>();
                 ui.set_launcher_results(ModelRc::from(Rc::new(VecModel::from(items))));
@@ -630,11 +772,20 @@ fn main() -> Result<(), slint::PlatformError> {
 
             let items = shell::launcher::search_items(&q)
                 .into_iter()
-                .map(|it| LauncherItem {
-                    title: it.title.into(),
-                    subtitle: it.subtitle.into(),
-                    command: it.command.into(),
-                    kind: it.kind.into(),
+                .map(|it| {
+                    let icon = if !it.command.starts_with(':') {
+                        win32::extract_file_icon(&it.command)
+                    } else {
+                        None
+                    };
+                    LauncherItem {
+                        title: it.title.into(),
+                        subtitle: it.subtitle.into(),
+                        command: it.command.into(),
+                        kind: it.kind.into(),
+                        has_icon: icon.is_some(),
+                        icon_image: icon.unwrap_or_default(),
+                    }
                 })
                 .collect::<Vec<_>>();
             ui.set_launcher_results(ModelRc::from(Rc::new(VecModel::from(items))));
@@ -647,6 +798,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let cmd = raw.trim();
         if let Some(ui) = ui_weak.upgrade() {
             ui.set_launcher_open(false);
+            ui.set_start_all_apps_open(false);
             match cmd {
                 ":files" => open_utility_view(&ui, "files", &dir_ref, None),
                 ":taskmgr" => open_utility_view(&ui, "taskmgr", &dir_ref, None),
@@ -668,12 +820,13 @@ fn main() -> Result<(), slint::PlatformError> {
 
     // Live Window Switcher (Alt+Q / Ctrl+Alt+Tab / Dock button)
     let ui_weak = ui.as_weak();
+    let switcher_cache = window_icon_cache.clone();
     ui.on_open_switcher(move || {
         if let Some(ui) = ui_weak.upgrade() {
             let next = !ui.get_switcher_open();
             ui.set_switcher_open(next);
             if next {
-                populate_switcher(&ui);
+                populate_switcher(&ui, &mut *switcher_cache.borrow_mut());
             } else {
                 ui.set_switch_windows(empty_model::<WindowSwitchItem>());
             }
@@ -685,11 +838,14 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
     let ui_weak = ui.as_weak();
+    let close_cache = window_icon_cache.clone();
     ui.on_close_window(move |hwnd_id| {
         if let Ok(hwnd) = hwnd_id.parse::<isize>() {
             win32::close_window_hwnd(hwnd);
             if let Some(ui) = ui_weak.upgrade() {
-                populate_switcher(&ui);
+                let mut cache = close_cache.borrow_mut();
+                populate_switcher(&ui, &mut *cache);
+                refresh_running_taskbar_apps(&ui, &mut *cache);
             }
         }
     });
@@ -1028,6 +1184,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let ui_weak = ui.as_weak();
     let hover_ref = last_dock_hover.clone();
     let timer_ref = focus_remaining_secs.clone();
+    let timer_icon_cache = window_icon_cache.clone();
     let cached_hwnd = Rc::new(RefCell::new(None::<isize>));
     let backdrop_applied = Rc::new(RefCell::new(false));
     let mut sub_tick: u32 = 0;
@@ -1096,7 +1253,7 @@ fn main() -> Result<(), slint::PlatformError> {
             }
         }
 
-        // Every ~2s (~11 ticks): zero-allocation Win32 telemetry & clock (skip heavy refresh while hidden!)
+        // Every ~2s (~11 ticks): zero-allocation Win32 telemetry, clock & running taskbar apps
         if sub_tick == 1 || sub_tick % 11 == 0 {
             let dock_visible_or_app =
                 !ui.get_auto_hide_dock() || ui.get_dock_revealed() || ui.get_active_view() != "shell";
@@ -1111,6 +1268,8 @@ fn main() -> Result<(), slint::PlatformError> {
                 ui.set_sys_ram_used_mb(mem.sys_ram_used_mb);
                 ui.set_sys_ram_total_mb(mem.sys_ram_total_mb);
                 ui.set_cpu_percent(cpu);
+
+                refresh_running_taskbar_apps(&ui, &mut *timer_icon_cache.borrow_mut());
             }
         }
     });

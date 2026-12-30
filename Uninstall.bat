@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title WRM v1 Beta 8 - Uninstaller & Full Recovery
+title WRM v1 Beta 9 - Uninstaller & Full Recovery
 
 :: Self-elevate to Administrator via UAC
 net session >nul 2>&1
@@ -15,7 +15,7 @@ set "DATA_DIR=%APPDATA%\WRM"
 set "SRC_DIR=%~dp0"
 
 echo ============================================================
-echo    WRM v1 Beta 8 - Uninstaller & Full Desktop Recovery
+echo    WRM v1 Beta 9 - Uninstaller & Full Desktop Recovery
 echo ============================================================
 echo.
 

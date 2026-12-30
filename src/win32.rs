@@ -378,7 +378,7 @@ pub fn run_guard_loop(_parent_pid: u32) {}
 pub fn find_wrm_hwnd() -> Option<isize> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    let wide: Vec<u16> = "WRM v1 Beta 8\0".encode_utf16().collect();
+    let wide: Vec<u16> = "WRM v1 Beta 9\0".encode_utf16().collect();
     unsafe {
         FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
             .ok()
@@ -612,14 +612,304 @@ unsafe fn hicon_to_slint_image(hicon: windows::Win32::UI::WindowsAndMessaging::H
     Some(slint::Image::from_rgba8(buf))
 }
 
-/// Extracts the authentic 32x32 Windows icon from any `.exe`, `.lnk`, folder, or file via `SHGetFileInfoW`.
+#[cfg(windows)]
+fn ensure_com() {
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+}
+
+#[cfg(windows)]
+fn expand_env_vars(raw: &str) -> String {
+    let mut out = raw.trim().trim_matches('"').to_string();
+    for var in [
+        "ProgramFiles",
+        "ProgramFiles(x86)",
+        "ProgramW6432",
+        "ProgramData",
+        "LocalAppData",
+        "AppData",
+        "SystemRoot",
+        "windir",
+        "USERPROFILE",
+    ] {
+        let token = format!("%{}%", var);
+        if out.to_lowercase().contains(&token.to_lowercase()) {
+            if let Ok(val) = std::env::var(var) {
+                if let Some(pos) = out.to_lowercase().find(&token.to_lowercase()) {
+                    out.replace_range(pos..pos + token.len(), &val);
+                }
+            }
+        }
+    }
+    out
+}
+
+#[cfg(windows)]
+unsafe fn hbitmap_to_slint_image(
+    hbmp: windows::Win32::Graphics::Gdi::HBITMAP,
+    destroy_bmp: bool,
+) -> Option<slint::Image> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC,
+        BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
+    };
+
+    if hbmp.is_invalid() {
+        return None;
+    }
+
+    let mut bmp = BITMAP::default();
+    if GetObjectW(
+        HGDIOBJ(hbmp.0),
+        core::mem::size_of::<BITMAP>() as i32,
+        Some(&mut bmp as *mut _ as *mut core::ffi::c_void),
+    ) == 0
+    {
+        if destroy_bmp {
+            let _ = DeleteObject(HGDIOBJ(hbmp.0));
+        }
+        return None;
+    }
+
+    let w = bmp.bmWidth.max(1);
+    let h = bmp.bmHeight.abs().max(1);
+    let mut bmi = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: core::mem::size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: w,
+            biHeight: -h,
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+
+    let hdc = GetDC(HWND::default());
+    let mem_dc = CreateCompatibleDC(hdc);
+    let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
+    let scan = GetDIBits(
+        mem_dc,
+        hbmp,
+        0,
+        h as u32,
+        Some(bgra.as_mut_ptr() as *mut core::ffi::c_void),
+        &mut bmi,
+        DIB_RGB_COLORS,
+    );
+    let _ = DeleteDC(mem_dc);
+    let _ = ReleaseDC(HWND::default(), hdc);
+    if destroy_bmp {
+        let _ = DeleteObject(HGDIOBJ(hbmp.0));
+    }
+
+    if scan == 0 {
+        return None;
+    }
+
+    let has_alpha = bgra.chunks_exact(4).any(|px| px[3] != 0);
+    let mut rgba = vec![0u8; (w as usize) * (h as usize) * 4];
+    for (src, dst) in bgra.chunks_exact(4).zip(rgba.chunks_exact_mut(4)) {
+        let a = if has_alpha { src[3] } else { 255 };
+        if has_alpha && a > 0 && a < 255 {
+            let af = a as u16;
+            dst[0] = ((src[2] as u16 * 255) / af).min(255) as u8;
+            dst[1] = ((src[1] as u16 * 255) / af).min(255) as u8;
+            dst[2] = ((src[0] as u16 * 255) / af).min(255) as u8;
+        } else {
+            dst[0] = src[2];
+            dst[1] = src[1];
+            dst[2] = src[0];
+        }
+        dst[3] = a;
+    }
+
+    if w > 40 || h > 40 {
+        if let Some(raw_img) = image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
+            let resized = image::imageops::resize(
+                &raw_img,
+                36,
+                36,
+                image::imageops::FilterType::Triangle,
+            );
+            let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                resized.as_raw(),
+                36,
+                36,
+            );
+            return Some(slint::Image::from_rgba8(buf));
+        }
+        return None;
+    }
+
+    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, w as u32, h as u32);
+    Some(slint::Image::from_rgba8(buf))
+}
+
+#[cfg(windows)]
+unsafe fn hicon_to_slint_image_borrowed(
+    hicon: windows::Win32::UI::WindowsAndMessaging::HICON,
+) -> Option<slint::Image> {
+    use windows::Win32::UI::WindowsAndMessaging::CopyIcon;
+    if hicon.is_invalid() {
+        return None;
+    }
+    if let Ok(cloned) = CopyIcon(hicon) {
+        return hicon_to_slint_image(cloned);
+    }
+    None
+}
+
+#[cfg(windows)]
+unsafe fn extract_via_shell_item_image_factory(parsing_name: &str) -> Option<slint::Image> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::SIZE;
+    use windows::Win32::UI::Shell::{
+        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+    };
+
+    ensure_com();
+    let wide: Vec<u16> = parsing_name.encode_utf16().chain(std::iter::once(0)).collect();
+    let factory: IShellItemImageFactory =
+        SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).ok()?;
+    let hbmp = factory
+        .GetImage(SIZE { cx: 36, cy: 36 }, SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK)
+        .ok()?;
+    hbitmap_to_slint_image(hbmp, true)
+}
+
+#[cfg(windows)]
+unsafe fn resolve_lnk_icon(lnk_path: &str) -> Option<slint::Image> {
+    use windows::core::{Interface, PCWSTR};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, IPersistFile, CLSCTX_INPROC_SERVER, STGM_READ,
+    };
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink, SLGP_RAWPATH};
+
+    ensure_com();
+    let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).ok()?;
+    let pf: IPersistFile = link.cast().ok()?;
+    let wide: Vec<u16> = lnk_path.encode_utf16().chain(std::iter::once(0)).collect();
+    pf.Load(PCWSTR(wide.as_ptr()), STGM_READ).ok()?;
+
+    let mut icon_buf = [0u16; 520];
+    let mut icon_idx: i32 = 0;
+    if link.GetIconLocation(&mut icon_buf, &mut icon_idx).is_ok() {
+        let len = icon_buf.iter().position(|&c| c == 0).unwrap_or(icon_buf.len());
+        let icon_path = expand_env_vars(&String::from_utf16_lossy(&icon_buf[..len]));
+        if !icon_path.is_empty() && std::path::Path::new(&icon_path).exists() {
+            if let Some(img) = extract_indexed_icon(&icon_path, icon_idx) {
+                return Some(img);
+            }
+            if let Some(img) = extract_via_shell_item_image_factory(&icon_path) {
+                return Some(img);
+            }
+        }
+    }
+
+    let mut target_buf = [0u16; 520];
+    if link
+        .GetPath(&mut target_buf, core::ptr::null_mut(), SLGP_RAWPATH.0 as u32)
+        .is_ok()
+    {
+        let len = target_buf.iter().position(|&c| c == 0).unwrap_or(target_buf.len());
+        let target = expand_env_vars(&String::from_utf16_lossy(&target_buf[..len]));
+        if !target.is_empty() && std::path::Path::new(&target).exists() {
+            if let Some(img) = extract_via_shell_item_image_factory(&target) {
+                return Some(img);
+            }
+            if let Some(img) = extract_indexed_icon(&target, 0) {
+                return Some(img);
+            }
+        }
+    }
+    None
+}
+
+#[cfg(windows)]
+fn resolve_url_icon(url_path: &str) -> Option<slint::Image> {
+    let text = std::fs::read_to_string(url_path).ok()?;
+    let mut icon_file = None;
+    let mut icon_idx: i32 = 0;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if let Some((k, v)) = trimmed.split_once('=') {
+            if k.trim().eq_ignore_ascii_case("IconFile") {
+                icon_file = Some(expand_env_vars(v));
+            } else if k.trim().eq_ignore_ascii_case("IconIndex") {
+                icon_idx = v.trim().parse::<i32>().unwrap_or(0);
+            }
+        }
+    }
+    if let Some(ref ic) = icon_file {
+        if std::path::Path::new(ic).exists() {
+            if let Some(img) = extract_indexed_icon(ic, icon_idx) {
+                return Some(img);
+            }
+            unsafe {
+                if let Some(img) = extract_via_shell_item_image_factory(ic) {
+                    return Some(img);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Extracts the authentic Windows 11 icon for any `.exe`, `.lnk`, `.url`, `.ico`, folder, or `shell:AppsFolder\...` app.
 #[cfg(windows)]
 pub fn extract_file_icon(path: &str) -> Option<slint::Image> {
     use windows::core::PCWSTR;
     use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
     use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
 
-    let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    ensure_com();
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    // Support UWP / Store `shell:AppsFolder\<AUMID>` targets directly
+    if let Some(aumid) = trimmed.strip_prefix("appsfolder:") {
+        let parsing = format!(r"shell:AppsFolder\{}", aumid);
+        unsafe {
+            if let Some(img) = extract_via_shell_item_image_factory(&parsing) {
+                return Some(img);
+            }
+        }
+        return None;
+    }
+
+    // 1. Primary: IShellItemImageFactory (renders `.exe`, `.lnk`, `.url`, `.ico`, folders & MSIX identically to Windows 11 Explorer)
+    unsafe {
+        if let Some(img) = extract_via_shell_item_image_factory(trimmed) {
+            return Some(img);
+        }
+    }
+
+    // 2. `.lnk` deep COM fallback (`IShellLinkW` GetIconLocation / target `.exe`)
+    let lower = trimmed.to_lowercase();
+    if lower.ends_with(".lnk") {
+        unsafe {
+            if let Some(img) = resolve_lnk_icon(trimmed) {
+                return Some(img);
+            }
+        }
+    }
+
+    // 3. `.url` INI shortcut icon fallback (Steam, PWAs, web shortcuts)
+    if lower.ends_with(".url") {
+        if let Some(img) = resolve_url_icon(trimmed) {
+            return Some(img);
+        }
+    }
+
+    // 4. Classic `SHGetFileInfoW` HICON fallback
+    let wide: Vec<u16> = trimmed.encode_utf16().chain(std::iter::once(0)).collect();
     let mut sfi = SHFILEINFOW::default();
     unsafe {
         let res = SHGetFileInfoW(
@@ -639,6 +929,187 @@ pub fn extract_file_icon(path: &str) -> Option<slint::Image> {
 #[cfg(not(windows))]
 pub fn extract_file_icon(_path: &str) -> Option<slint::Image> {
     None
+}
+
+pub struct InstalledAppEntry {
+    pub name: String,
+    pub command: String,
+    pub icon: Option<slint::Image>,
+}
+
+/// Enumerates installed Win32 + Microsoft Store / UWP apps via `shell:AppsFolder` with their authentic Windows 11 icons.
+#[cfg(windows)]
+pub fn enumerate_apps_folder(limit: usize) -> Vec<InstalledAppEntry> {
+    use windows::core::{Interface, PCWSTR};
+    use windows::Win32::Foundation::SIZE;
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{
+        BHID_EnumItems, IEnumShellItems, IShellItem, IShellItemImageFactory,
+        SHCreateItemFromParsingName, SIGDN_DESKTOPABSOLUTEPARSING, SIGDN_NORMALDISPLAY,
+        SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY,
+    };
+
+    ensure_com();
+    let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    unsafe {
+        let root_w: Vec<u16> = "shell:AppsFolder\0".encode_utf16().collect();
+        let folder: IShellItem = match SHCreateItemFromParsingName(PCWSTR(root_w.as_ptr()), None) {
+            Ok(f) => f,
+            Err(_) => return out,
+        };
+        let enum_items: IEnumShellItems = match folder.BindToHandler(None, &BHID_EnumItems) {
+            Ok(e) => e,
+            Err(_) => return out,
+        };
+        let mut batch = [None::<IShellItem>; 1];
+        let mut fetched = 0u32;
+        while enum_items.Next(&mut batch, Some(&mut fetched)).is_ok() && fetched > 0 {
+            if let Some(item) = batch[0].take() {
+                let name = item
+                    .GetDisplayName(SIGDN_NORMALDISPLAY)
+                    .ok()
+                    .map(|p| {
+                        let s = p.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(p.0 as *const core::ffi::c_void));
+                        s
+                    })
+                    .unwrap_or_default();
+                let parsing = item
+                    .GetDisplayName(SIGDN_DESKTOPABSOLUTEPARSING)
+                    .ok()
+                    .map(|p| {
+                        let s = p.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(p.0 as *const core::ffi::c_void));
+                        s
+                    })
+                    .unwrap_or_default();
+
+                let lower_name = name.to_lowercase();
+                if name.is_empty()
+                    || parsing.is_empty()
+                    || lower_name.contains("uninstall")
+                    || lower_name.contains("wrm ")
+                    || !seen.insert(lower_name)
+                {
+                    continue;
+                }
+
+                let icon = item
+                    .cast::<IShellItemImageFactory>()
+                    .ok()
+                    .and_then(|fac| {
+                        fac.GetImage(
+                            SIZE { cx: 36, cy: 36 },
+                            SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK,
+                        )
+                        .ok()
+                    })
+                    .and_then(|hb| hbitmap_to_slint_image(hb, true));
+
+                if icon.is_none() {
+                    continue;
+                }
+
+                out.push(InstalledAppEntry {
+                    name,
+                    command: format!(r"shell:AppsFolder\{}", parsing),
+                    icon,
+                });
+                if out.len() >= limit {
+                    break;
+                }
+            }
+        }
+    }
+    out
+}
+
+#[cfg(not(windows))]
+pub fn enumerate_apps_folder(_limit: usize) -> Vec<InstalledAppEntry> {
+    Vec::new()
+}
+
+/// Extracts the full `.exe` path and fallback window HICON for any running top-level window.
+#[cfg(windows)]
+pub fn extract_window_exe_and_icon(hwnd_raw: isize) -> (Option<String>, Option<slint::Image>) {
+    use windows::core::PWSTR;
+    use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, WPARAM};
+    use windows::Win32::System::Threading::{
+        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+        PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClassLongPtrW, GetWindowThreadProcessId, SendMessageTimeoutW, GCLP_HICON,
+        GCLP_HICONSM, HICON, ICON_BIG, ICON_SMALL2, SMTO_ABORTIFHUNG, WM_GETICON,
+    };
+
+    let hwnd = HWND(hwnd_raw as *mut core::ffi::c_void);
+    let mut pid: u32 = 0;
+    let mut exe_path: Option<String> = None;
+    unsafe {
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid != 0 {
+            if let Ok(hproc) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) {
+                let mut buf = [0u16; 520];
+                let mut size = buf.len() as u32;
+                if QueryFullProcessImageNameW(
+                    hproc,
+                    PROCESS_NAME_WIN32,
+                    PWSTR(buf.as_mut_ptr()),
+                    &mut size,
+                )
+                .is_ok()
+                {
+                    let p = String::from_utf16_lossy(&buf[..size as usize]);
+                    if !p.is_empty() {
+                        exe_path = Some(p);
+                    }
+                }
+                let _ = CloseHandle(hproc);
+            }
+        }
+
+        // Skip ApplicationFrameHost exe fallback if window supplies its own live HICON (e.g. UWP / Settings / Store apps)
+        let mut hres: usize = 0;
+        let _ = SendMessageTimeoutW(
+            hwnd,
+            WM_GETICON,
+            WPARAM(ICON_BIG as usize),
+            LPARAM(0),
+            SMTO_ABORTIFHUNG,
+            60,
+            Some(&mut hres),
+        );
+        if hres == 0 {
+            let _ = SendMessageTimeoutW(
+                hwnd,
+                WM_GETICON,
+                WPARAM(ICON_SMALL2 as usize),
+                LPARAM(0),
+                SMTO_ABORTIFHUNG,
+                60,
+                Some(&mut hres),
+            );
+        }
+        if hres == 0 {
+            hres = GetClassLongPtrW(hwnd, GCLP_HICON) as usize;
+        }
+        if hres == 0 {
+            hres = GetClassLongPtrW(hwnd, GCLP_HICONSM) as usize;
+        }
+        let icon = if hres != 0 {
+            hicon_to_slint_image_borrowed(HICON(hres as *mut core::ffi::c_void))
+        } else {
+            None
+        };
+        (exe_path, icon)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn extract_window_exe_and_icon(_hwnd_raw: isize) -> (Option<String>, Option<slint::Image>) {
+    (None, None)
 }
 
 /// Extracts a specific indexed icon directly from a Windows binary/DLL (e.g., `imageres.dll`, `shell32.dll`, `taskmgr.exe`).

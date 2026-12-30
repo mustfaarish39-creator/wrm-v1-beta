@@ -54,6 +54,54 @@ pub fn search_items(query: &str) -> Vec<SearchResult> {
     results
 }
 
+pub fn list_start_menu_apps(limit: usize) -> Vec<SearchResult> {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Ok(program_data) = std::env::var("PROGRAMDATA") {
+        roots.push(PathBuf::from(program_data).join(r"Microsoft\Windows\Start Menu\Programs"));
+    }
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        roots.push(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs"));
+    }
+
+    let mut seen = std::collections::HashSet::new();
+    let mut matches = Vec::new();
+    for root in roots {
+        if !root.exists() {
+            continue;
+        }
+        for entry in WalkDir::new(root).max_depth(4).into_iter().flatten() {
+            let p = entry.path();
+            if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+                if ext.eq_ignore_ascii_case("lnk")
+                    || ext.eq_ignore_ascii_case("exe")
+                    || ext.eq_ignore_ascii_case("url")
+                {
+                    if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
+                        let lower = stem.to_lowercase();
+                        if lower.contains("uninstall")
+                            || lower.contains("readme")
+                            || lower.contains("release notes")
+                            || lower.starts_with("help")
+                            || !seen.insert(lower)
+                        {
+                            continue;
+                        }
+                        matches.push(SearchResult {
+                            title: stem.to_string(),
+                            subtitle: p.display().to_string(),
+                            command: p.display().to_string(),
+                            kind: "App".to_string(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    matches.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+    matches.truncate(limit);
+    matches
+}
+
 fn scan_start_menu_apps(query_lower: &str) -> Vec<SearchResult> {
     let mut roots: Vec<PathBuf> = Vec::new();
     if let Ok(program_data) = std::env::var("PROGRAMDATA") {
@@ -63,6 +111,7 @@ fn scan_start_menu_apps(query_lower: &str) -> Vec<SearchResult> {
         roots.push(PathBuf::from(appdata).join(r"Microsoft\Windows\Start Menu\Programs"));
     }
 
+    let mut seen = std::collections::HashSet::new();
     let mut matches = Vec::new();
     for root in roots {
         if !root.exists() {
@@ -71,9 +120,12 @@ fn scan_start_menu_apps(query_lower: &str) -> Vec<SearchResult> {
         for entry in WalkDir::new(root).max_depth(4).into_iter().flatten() {
             let p = entry.path();
             if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
-                if ext.eq_ignore_ascii_case("lnk") || ext.eq_ignore_ascii_case("exe") {
+                if ext.eq_ignore_ascii_case("lnk")
+                    || ext.eq_ignore_ascii_case("exe")
+                    || ext.eq_ignore_ascii_case("url")
+                {
                     if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
-                        if fuzzy_match(stem, query_lower) {
+                        if fuzzy_match(stem, query_lower) && seen.insert(stem.to_lowercase()) {
                             matches.push(SearchResult {
                                 title: stem.to_string(),
                                 subtitle: p.display().to_string(),
@@ -204,9 +256,19 @@ pub fn execute_external(target: &str) {
     }
     #[cfg(windows)]
     {
-        let _ = std::process::Command::new("cmd.exe")
-            .args(["/C", "start", "", t])
-            .spawn();
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        if t.starts_with("shell:") {
+            let _ = std::process::Command::new(r"C:\Windows\explorer.exe")
+                .arg(t)
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn();
+        } else {
+            let _ = std::process::Command::new("cmd.exe")
+                .args(["/C", "start", "", t])
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn();
+        }
     }
     #[cfg(not(windows))]
     {

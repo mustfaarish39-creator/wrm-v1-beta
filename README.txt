@@ -1,16 +1,21 @@
 ================================================================
-  WRM v1 Beta 8 - Windows Replacement Manager / Minimal Shell
+  WRM v1 Beta 9 - Windows Replacement Manager / Minimal Shell
   By M Networks Global (Projects Release)
 ================================================================
 
-1. WHAT'S NEW IN WRM v1 BETA 8
+1. WHAT'S NEW IN WRM v1 BETA 9
 ------------------------------
+- Full 3rd-Party App Icon Extraction (Win32, .lnk, .url & UWP/Store Apps):
+  4-stage icon extractor (IShellItemImageFactory + IShellLinkW + .url +
+  shell:AppsFolder) renders real icons on Desktop, Start Menu Pinned Row 3,
+  Start Menu 'All apps >', Search results, Switcher & live Taskbar windows.
+- Exact Windows 11 Visual Polish (< 50 MB RAM):
+  Clean drop-shadow Desktop icon labels (no gray boxes), 48px centered Acrylic
+  Taskbar with live running app indicators, Start Menu with %USERNAME% footer,
+  3x2 Fluent Quick Settings tile grid, Notification Bell & Show Desktop sliver.
 - True Zero-GPU Software Compositing (< 50 MB RAM on all Windows PCs):
-  Removed OpenGL/FemtoVG driver overhead & capped wallpaper memory (1280x720)
-  so Task Manager RAM stays strictly under 50 MB without env flags.
-- Authentic Windows 11 Desktop & Taskbar with ALL Icons Visible:
-  Shows all 14 built-in WRM & Windows icons + User & Public Desktop
-  shortcuts with crisp native Win32 extracted HICON bitmaps.
+  Pure CPU software renderer + 1280x720 capped wallpaper + EmptyWorkingSet trim
+  keeps Task Manager RAM strictly under 50 MB without environment flags.
 - Automatic Old-Services RAM Shield:
   Installing WRM (Install.bat) or clicking "Stop Old Services (Save RAM)"
   in Settings backs up your PC state (%APPDATA%\WRM\services_backup.json)

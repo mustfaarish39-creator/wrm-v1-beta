@@ -1,7 +1,7 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "section": "projects",
   "category": "Projects",
   "type": "project",
@@ -9,10 +9,11 @@
   "developer": "M Networks Global",
   "status": "beta",
   "ramBudget": "Under 50 MB active RAM (Zero-GPU Software Renderer + WorkingSet Trim + Old Services RAM Shield)",
-  "description": "WRM v1 Beta 8: Authentic Windows 11 Desktop & Acrylic Taskbar shell in pure Rust — running strictly under 50 MB RAM on real Windows 10/11 PCs by eliminating OpenGL/GPU driver overhead, capping decoded wallpaper buffers to 1280x720, and extracting real 32x32 Win32 HICON bitmaps for ALL 14 built-in utilities + User & Public Desktop shortcuts. Includes Start Menu, Taskbar, Quick Settings, Clipboard History, Dynamic Center Pill, Auto-Hide Dock, Old-Services RAM Shield, full 9-app suite, guide.pdf, and OPTIMIZE WINDOW.",
+  "description": "WRM v1 Beta 9: Authentic Windows 11 Desktop, Start Menu ('All apps' + Pinned third-party apps) & Acrylic Taskbar shell in pure Rust — running strictly under 50 MB RAM on real Windows 10/11 PCs. Uses 4-stage Win32/COM/Shell icon extraction (IShellItemImageFactory, IShellLinkW, .url IconFile, SHGetFileInfoW & shell:AppsFolder) to render real crisp icons for third-party Win32, Desktop, Start Menu, UWP/Store apps, Search results, Window Switcher, and live running Taskbar apps.",
   "keyFeatures": [
+    "Real 3rd-Party App Icon Extraction: IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder for Win32, UWP/Store apps, Desktop shortcuts, Search, Start Menu, Switcher & live running Taskbar windows",
     "Under 50 MB Real RAM: pure CPU software compositing (no OpenGL/WGL driver bloat) + 1280x720 capped wallpaper + EmptyWorkingSet trim",
-    "Authentic Windows 11 Desktop & Acrylic Taskbar showing ALL 14 built-in icons + User & Public Desktop shortcuts with real Win32 HICONs",
+    "Exact Windows 11 Look: drop-shadow desktop labels (no boxes), 48px centered Acrylic taskbar, Start Menu with Pinned + 'All apps >' + Username footer, 3x2 Fluent Quick Settings & Show Desktop sliver",
     "Automatic Old-Services RAM Shield: backs up & stops SysMain, WSearch, DiagTrack, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost & Edge Startup Boost",
     "100% Reversible: Uninstall.bat & Settings 'Restore Old Services' restore exact original service StartupTypes & policies",
     "Cursor Auto-Hide Dock toggle + wallpaper-adaptive accent extraction + custom wallpaper picker",
@@ -23,6 +24,6 @@
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta8-win64.zip",
+  "bundle": "WRM-v1-Beta9-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }
