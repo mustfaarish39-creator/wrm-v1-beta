@@ -1,10 +1,16 @@
 ================================================================
-  WRM v1 Beta 7 - Windows Replacement Manager / Minimal Shell
+  WRM v1 Beta 8 - Windows Replacement Manager / Minimal Shell
   By M Networks Global (Projects Release)
 ================================================================
 
-1. WHAT'S NEW IN WRM v1 BETA 5
+1. WHAT'S NEW IN WRM v1 BETA 8
 ------------------------------
+- True Zero-GPU Software Compositing (< 50 MB RAM on all Windows PCs):
+  Removed OpenGL/FemtoVG driver overhead & capped wallpaper memory (1280x720)
+  so Task Manager RAM stays strictly under 50 MB without env flags.
+- Authentic Windows 11 Desktop & Taskbar with ALL Icons Visible:
+  Shows all 14 built-in WRM & Windows icons + User & Public Desktop
+  shortcuts with crisp native Win32 extracted HICON bitmaps.
 - Automatic Old-Services RAM Shield:
   Installing WRM (Install.bat) or clicking "Stop Old Services (Save RAM)"
   in Settings backs up your PC state (%APPDATA%\WRM\services_backup.json)

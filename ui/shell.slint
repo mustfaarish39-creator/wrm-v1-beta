@@ -51,7 +51,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 7";
+    title: "WRM v1 Beta 8";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -108,6 +108,7 @@ export component WrmShellWindow inherits Window {
     in-out property <image> icon-explorer;
 
     in-out property <[DockAppItem]> desktop-apps: [];
+    in-out property <[DockAppItem]> desktop-apps-col2: [];
 
     // Live tray & telemetry properties
     in-out property <string> clock-time: "12:00 PM";
@@ -235,7 +236,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Authentic Clean Windows 11 Desktop Icons (Top-Left only, zero corner HUD clutter)
+        // Authentic Windows 11 Desktop Icons — all built-in tools + User & Public Desktop shortcuts
         if active-view == "shell" : HorizontalLayout {
             x: 12px;
             y: 12px;
@@ -245,17 +246,44 @@ export component WrmShellWindow inherits Window {
             VerticalLayout {
                 spacing: 6px;
                 alignment: start;
-                DesktopShortcut { label: "This PC";     has-icon: root.has-icon-thispc;   icon-image: root.icon-thispc;   icon-kind: "thispc";   badge-color: #60cdff; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "Recycle Bin"; has-icon: root.has-icon-recycle;  icon-image: root.icon-recycle;  icon-kind: "recycle";  badge-color: #94a3b8; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "Files";       has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #fbbf24; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "Terminal";    has-icon: root.has-icon-terminal; icon-image: root.icon-terminal; icon-kind: "terminal"; badge-color: #38bdf8; clicked => { root.launch-terminal(); } }
-                DesktopShortcut { label: "Settings";    has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #94a3b8; clicked => { root.open-view("settings"); } }
+                DesktopShortcut { label: "This PC";     has-icon: root.has-icon-thispc;  icon-image: root.icon-thispc;  icon-kind: "thispc";  badge-color: #60cdff; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "Recycle Bin"; has-icon: root.has-icon-recycle; icon-image: root.icon-recycle; icon-kind: "recycle"; badge-color: #94a3b8; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "Files";       has-icon: root.has-icon-files;   icon-image: root.icon-files;   icon-kind: "files";   badge-color: #fbbf24; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "TaskMgr";     has-icon: root.has-icon-taskmgr; icon-image: root.icon-taskmgr; icon-kind: "taskmgr"; badge-color: #34d399; clicked => { root.open-view("taskmgr"); } }
+                DesktopShortcut { label: "Notepad";     has-icon: root.has-icon-notepad; icon-image: root.icon-notepad; icon-kind: "notepad"; badge-color: #60a5fa; clicked => { root.open-view("notepad"); } }
+                DesktopShortcut { label: "Calc";        has-icon: root.has-icon-calc;    icon-image: root.icon-calc;    icon-kind: "calc";    badge-color: #818cf8; clicked => { root.open-view("calc"); } }
+                DesktopShortcut { label: "Notes";       has-icon: root.has-icon-notes;   icon-image: root.icon-notes;   icon-kind: "notes";   badge-color: #f59e0b; clicked => { root.open-view("notes"); } }
+            }
+
+            VerticalLayout {
+                spacing: 6px;
+                alignment: start;
+                DesktopShortcut { label: "Photo";       has-icon: root.has-icon-photo;     icon-image: root.icon-photo;     icon-kind: "photo";     badge-color: #f472b6; clicked => { root.open-view("photo"); } }
+                DesktopShortcut { label: "Paint";       has-icon: root.has-icon-paint;     icon-image: root.icon-paint;     icon-kind: "paint";     badge-color: #a78bfa; clicked => { root.open-view("paint"); } }
+                DesktopShortcut { label: "Player";      has-icon: root.has-icon-play;      icon-image: root.icon-play;      icon-kind: "play";      badge-color: #f87171; clicked => { root.open-view("play"); } }
+                DesktopShortcut { label: "Terminal";    has-icon: root.has-icon-terminal;  icon-image: root.icon-terminal;  icon-kind: "terminal";  badge-color: #38bdf8; clicked => { root.launch-terminal(); } }
+                DesktopShortcut { label: "Wallpaper";   has-icon: root.has-icon-wallpaper; icon-image: root.icon-wallpaper; icon-kind: "wallpaper"; badge-color: #22d3ee; clicked => { root.pick-wallpaper(); } }
+                DesktopShortcut { label: "Settings";    has-icon: root.has-icon-settings;  icon-image: root.icon-settings;  icon-kind: "settings";  badge-color: #94a3b8; clicked => { root.open-view("settings"); } }
+                DesktopShortcut { label: "Explorer";    has-icon: root.has-icon-explorer;  icon-image: root.icon-explorer;  icon-kind: "explorer";  badge-color: #0ea5e9; clicked => { root.launch-explorer(); } }
             }
 
             if root.desktop-apps.length > 0 : VerticalLayout {
                 spacing: 6px;
                 alignment: start;
                 for dapp in root.desktop-apps : DesktopShortcut {
+                    label: dapp.name;
+                    has-icon: dapp.has-icon;
+                    icon-image: dapp.icon-image;
+                    icon-kind: "app";
+                    badge-color: dapp.color;
+                    clicked => { root.launch-dock-app(dapp.path); }
+                }
+            }
+
+            if root.desktop-apps-col2.length > 0 : VerticalLayout {
+                spacing: 6px;
+                alignment: start;
+                for dapp in root.desktop-apps-col2 : DesktopShortcut {
                     label: dapp.name;
                     has-icon: dapp.has-icon;
                     icon-image: dapp.icon-image;
@@ -909,16 +937,16 @@ export component WrmShellWindow inherits Window {
                     }
                 }
 
-                // Center: Authentic Windows 11 Start + Search Pill + Task View + Native App Icons
+                // Center: Authentic Windows 11 Start + Search Pill + Task View + ALL Utility Icons
                 HorizontalLayout {
-                    spacing: 4px;
+                    spacing: 3px;
                     alignment: center;
 
                     Win11StartLogo { active: root.launcher-open; clicked => { root.open-launcher(); } }
 
                     // Windows 11 Rounded Search Bar
                     Rectangle {
-                        width: 170px;
+                        width: 148px;
                         height: 30px;
                         y: 9px;
                         border-radius: 15px;
@@ -954,9 +982,14 @@ export component WrmShellWindow inherits Window {
                     }
 
                     IconButton { y: 5px; has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #fbbf24; tooltip: "Files";    active: root.active-view == "files";    clicked => { root.open-view("files"); } }
-                    IconButton { y: 5px; has-icon: root.has-icon-terminal; icon-image: root.icon-terminal; icon-kind: "terminal"; badge-color: #38bdf8; tooltip: "Terminal"; active: false;                      clicked => { root.launch-terminal(); } }
-                    IconButton { y: 5px; has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #60a5fa; tooltip: "Notepad";  active: root.active-view == "notepad";  clicked => { root.open-view("notepad"); } }
                     IconButton { y: 5px; has-icon: root.has-icon-taskmgr;  icon-image: root.icon-taskmgr;  icon-kind: "taskmgr";  badge-color: #34d399; tooltip: "TaskMgr";  active: root.active-view == "taskmgr";  clicked => { root.open-view("taskmgr"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #60a5fa; tooltip: "Notepad";  active: root.active-view == "notepad";  clicked => { root.open-view("notepad"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-calc;     icon-image: root.icon-calc;     icon-kind: "calc";     badge-color: #818cf8; tooltip: "Calc";     active: root.active-view == "calc";     clicked => { root.open-view("calc"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-notes;    icon-image: root.icon-notes;    icon-kind: "notes";    badge-color: #f59e0b; tooltip: "Notes";    active: root.active-view == "notes";    clicked => { root.open-view("notes"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-photo;    icon-image: root.icon-photo;    icon-kind: "photo";    badge-color: #f472b6; tooltip: "Photo";    active: root.active-view == "photo";    clicked => { root.open-view("photo"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-paint;    icon-image: root.icon-paint;    icon-kind: "paint";    badge-color: #a78bfa; tooltip: "Paint";    active: root.active-view == "paint";    clicked => { root.open-view("paint"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-play;     icon-image: root.icon-play;     icon-kind: "play";     badge-color: #f87171; tooltip: "Player";   active: root.active-view == "play";     clicked => { root.open-view("play"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-terminal; icon-image: root.icon-terminal; icon-kind: "terminal"; badge-color: #38bdf8; tooltip: "Terminal"; active: false;                      clicked => { root.launch-terminal(); } }
                     IconButton { y: 5px; has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #94a3b8; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.open-view("settings"); } }
 
                     for dapp in root.dock-apps : IconButton {

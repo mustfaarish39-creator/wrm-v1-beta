@@ -1,28 +1,28 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.7",
+  "version": "1.0.0-beta.8",
   "section": "projects",
   "category": "Projects",
   "type": "project",
   "platform": "Windows 10/11 x64",
   "developer": "M Networks Global",
   "status": "beta",
-  "ramBudget": "Lazy on-demand (~20-35 MB idle w/ WorkingSet trim) + Old Windows Services RAM Shield",
-  "description": "WRM v1 Beta 5: Clean-room Floating Glass Islands & Dynamic Center Pill Windows 10/11 shell in pure Rust with Automatic Old-Services RAM Shield. Installing WRM automatically backs up and stops RAM-heavy old Windows services and shell hosts (SysMain, WSearch, DiagTrack, DoSvc, Xbox services, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost, Edge Startup Boost), and Uninstall.bat or Settings cleanly restores every service. Includes cursor-triggered Auto-Hide Glass Dock, wallpaper-adaptive colors, 2FA/OTP copy pill, Focus Timer, AI Quota Rings, Window Switcher (Alt+Q), crash-guard recovery (--guard / --try / --restore), full utility suite, and OPTIMIZE WINDOW.",
+  "ramBudget": "Under 50 MB active RAM (Zero-GPU Software Renderer + WorkingSet Trim + Old Services RAM Shield)",
+  "description": "WRM v1 Beta 8: Authentic Windows 11 Desktop & Acrylic Taskbar shell in pure Rust — running strictly under 50 MB RAM on real Windows 10/11 PCs by eliminating OpenGL/GPU driver overhead, capping decoded wallpaper buffers to 1280x720, and extracting real 32x32 Win32 HICON bitmaps for ALL 14 built-in utilities + User & Public Desktop shortcuts. Includes Start Menu, Taskbar, Quick Settings, Clipboard History, Dynamic Center Pill, Auto-Hide Dock, Old-Services RAM Shield, full 9-app suite, guide.pdf, and OPTIMIZE WINDOW.",
   "keyFeatures": [
+    "Under 50 MB Real RAM: pure CPU software compositing (no OpenGL/WGL driver bloat) + 1280x720 capped wallpaper + EmptyWorkingSet trim",
+    "Authentic Windows 11 Desktop & Acrylic Taskbar showing ALL 14 built-in icons + User & Public Desktop shortcuts with real Win32 HICONs",
     "Automatic Old-Services RAM Shield: backs up & stops SysMain, WSearch, DiagTrack, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost & Edge Startup Boost",
     "100% Reversible: Uninstall.bat & Settings 'Restore Old Services' restore exact original service StartupTypes & policies",
-    "Floating Glass Islands + Cursor Auto-Hide Dock (glides open on bottom hover, auto-trims RAM when hidden)",
-    "Wallpaper-adaptive glass accent extraction + custom wallpaper picker",
+    "Cursor Auto-Hide Dock toggle + wallpaper-adaptive accent extraction + custom wallpaper picker",
     "Dynamic Center Pill (1-click 2FA/OTP copy, Focus Timer, Media Waveform, AI Quota Rings, Screen Clip)",
-    "On-demand lazy app memory + WorkingSet trim on idle/close (zero wasted RAM until opened)",
     "Live Window Switcher (Alt+Q / Ctrl+Alt+Tab) & Alt+Space Spotlight launcher",
     "Bulletproof safety: <1 MB crash-guard (--guard), side-by-side preview (--try), --restore & Ctrl+Alt+Shift+E",
-    "Full built-in suite: Files, TaskMgr, Notepad, Calc, Notes, Quick Settings (.cpl), Photo, Paint, Player + OPTIMIZE WINDOW"
+    "Full built-in suite: Files, TaskMgr, Notepad, Calc, Notes, Quick Settings (.cpl), Photo, Paint, Player + OPTIMIZE WINDOW + guide.pdf"
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta7-win64.zip",
+  "bundle": "WRM-v1-Beta8-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

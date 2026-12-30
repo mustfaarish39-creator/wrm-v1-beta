@@ -183,17 +183,74 @@ fn load_builtin_windows_icons(ui: &WrmShellWindow) {
     }
 }
 
+fn load_capped_wallpaper(path: &std::path::Path) -> Option<(slint::Image, Option<(u8, u8, u8)>)> {
+    let img = image::open(path).ok()?;
+    let small = img.thumbnail(24, 24).to_rgb8();
+    let (mut r_sum, mut g_sum, mut b_sum, mut count) = (0u64, 0u64, 0u64, 0u64);
+    for px in small.pixels() {
+        let max_c = px[0].max(px[1]).max(px[2]) as i32;
+        let min_c = px[0].min(px[1]).min(px[2]) as i32;
+        if max_c - min_c >= 24 && max_c >= 40 {
+            r_sum += px[0] as u64;
+            g_sum += px[1] as u64;
+            b_sum += px[2] as u64;
+            count += 1;
+        }
+    }
+    let accent = if count > 0 {
+        Some((
+            (r_sum / count).clamp(60, 240) as u8,
+            (g_sum / count).clamp(80, 245) as u8,
+            (b_sum / count).clamp(100, 255) as u8,
+        ))
+    } else {
+        None
+    };
+
+    let resized = if img.width() > 1280 || img.height() > 720 {
+        img.thumbnail(1280, 720).to_rgba8()
+    } else {
+        img.to_rgba8()
+    };
+    drop(img);
+    let (w, h) = (resized.width(), resized.height());
+    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(resized.as_raw(), w, h);
+    drop(resized);
+    Some((slint::Image::from_rgba8(buf), accent))
+}
+
 fn load_desktop_shortcuts(ui: &WrmShellWindow) {
+    let mut dirs_to_scan = Vec::new();
+    if let Some(d) = dirs::desktop_dir() {
+        dirs_to_scan.push(d);
+    }
+    let public_desktop = std::path::PathBuf::from(r"C:\Users\Public\Desktop");
+    if public_desktop.exists() && !dirs_to_scan.iter().any(|d| d == &public_desktop) {
+        dirs_to_scan.push(public_desktop);
+    }
+
+    let mut seen = std::collections::HashSet::new();
     let mut list = Vec::new();
-    if let Some(desktop) = dirs::desktop_dir() {
+    for desktop in dirs_to_scan {
         if let Ok(entries) = std::fs::read_dir(desktop) {
             for entry in entries.flatten() {
                 let p = entry.path();
+                let fname = p
+                    .file_name()
+                    .map(|s| s.to_string_lossy().to_string())
+                    .unwrap_or_default();
                 let name = p
                     .file_stem()
                     .map(|s| s.to_string_lossy().to_string())
                     .unwrap_or_default();
-                if name.is_empty() || name.eq_ignore_ascii_case("desktop") {
+                if name.is_empty()
+                    || fname.starts_with('.')
+                    || fname.eq_ignore_ascii_case("desktop.ini")
+                    || name.eq_ignore_ascii_case("desktop")
+                {
+                    continue;
+                }
+                if !seen.insert(name.to_lowercase()) {
                     continue;
                 }
                 let path_str = p.display().to_string();
@@ -205,13 +262,23 @@ fn load_desktop_shortcuts(ui: &WrmShellWindow) {
                     icon_image: icon.unwrap_or_default(),
                     color: slint::Color::from_argb_u8(255, 96, 165, 250),
                 });
-                if list.len() >= 6 {
+                if list.len() >= 14 {
                     break;
                 }
             }
         }
+        if list.len() >= 14 {
+            break;
+        }
     }
+
+    let col2: Vec<DockAppItem> = if list.len() > 7 {
+        list.split_off(7)
+    } else {
+        Vec::new()
+    };
     ui.set_desktop_apps(ModelRc::from(Rc::new(VecModel::from(list))));
+    ui.set_desktop_apps_col2(ModelRc::from(Rc::new(VecModel::from(col2))));
 }
 
 fn populate_files(ui: &WrmShellWindow, dir: &std::path::Path) {
@@ -425,18 +492,18 @@ fn main() -> Result<(), slint::PlatformError> {
         .collect::<Vec<_>>();
     ui.set_ai_quotas(ModelRc::from(Rc::new(VecModel::from(quotas))));
 
-    // Load saved custom wallpaper OR real Windows desktop wallpaper (falls back to embedded Win11 Bloom)
+    // Load saved custom wallpaper OR real Windows desktop wallpaper (capped to 1280x720 to save RAM)
     let active_wp = settings
         .wallpaper_path
         .clone()
         .or_else(win32::get_windows_wallpaper_path);
     if let Some(ref wp) = active_wp {
         let wp_path = std::path::Path::new(wp);
-        if let Ok(img) = slint::Image::load_from_path(wp_path) {
+        if let Some((img, accent)) = load_capped_wallpaper(wp_path) {
             ui.set_wallpaper_image(img);
             ui.set_has_custom_wallpaper(true);
             if settings.accent_hex.is_none() {
-                if let Some((r, g, b)) = shell::pill::extract_wallpaper_accent(wp_path) {
+                if let Some((r, g, b)) = accent {
                     ui.global::<Theme>()
                         .set_adaptive_accent(slint::Color::from_argb_u8(255, r, g, b));
                 }
@@ -728,8 +795,7 @@ fn main() -> Result<(), slint::PlatformError> {
             .add_filter("Images", &["png", "jpg", "jpeg", "webp", "bmp"])
             .pick_file()
         {
-            if let Ok(img) = slint::Image::load_from_path(&path) {
-                let accent = shell::pill::extract_wallpaper_accent(&path);
+            if let Some((img, accent)) = load_capped_wallpaper(&path) {
                 if let Some(ui) = ui_weak.upgrade() {
                     ui.set_wallpaper_image(img);
                     ui.set_has_custom_wallpaper(true);
@@ -742,6 +808,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 s.wallpaper_path = Some(path.display().to_string());
                 s.accent_hex = accent.map(|(r, g, b)| format!("#{:02x}{:02x}{:02x}", r, g, b));
                 config::save_settings(&s);
+                win32::trim_working_set();
             }
         }
     });
@@ -1082,8 +1149,10 @@ fn main() -> Result<(), slint::PlatformError> {
 
         let w1 = ui.as_weak();
         let d1 = out_path.clone();
-        slint::Timer::single_shot(Duration::from_millis(900), move || {
+        slint::Timer::single_shot(Duration::from_millis(950), move || {
             if let Some(ui) = w1.upgrade() {
+                let pre_trim = win32::sample_light_telemetry();
+                win32::trim_working_set();
                 if let Ok(snap) = ui.window().take_snapshot() {
                     if let Some(img) = image::RgbaImage::from_raw(
                         snap.width(),
@@ -1093,12 +1162,13 @@ fn main() -> Result<(), slint::PlatformError> {
                         let _ = img.save(d1.join("desktop.png"));
                     }
                 }
+                win32::trim_working_set();
                 let mem = win32::sample_light_telemetry();
                 let _ = std::fs::write(
                     d1.join("smoke_ram.txt"),
                     format!(
-                        "wrm_ram_mb={:.2}\nsys_ram_used_mb={:.1}\nsys_ram_total_mb={:.1}\n",
-                        mem.wrm_ram_mb, mem.sys_ram_used_mb, mem.sys_ram_total_mb
+                        "wrm_pre_trim_mb={:.2}\nwrm_ram_mb={:.2}\nsys_ram_used_mb={:.1}\nsys_ram_total_mb={:.1}\n",
+                        pre_trim.wrm_ram_mb, mem.wrm_ram_mb, mem.sys_ram_used_mb, mem.sys_ram_total_mb
                     ),
                 );
                 ui.set_launcher_open(true);

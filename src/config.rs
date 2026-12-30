@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::fs;
 use serde::{Deserialize, Serialize};
 
-pub const APP_VERSION: &str = "WRM v1 Beta 7";
+pub const APP_VERSION: &str = "WRM v1 Beta 8";
 
 fn default_false() -> bool {
     false

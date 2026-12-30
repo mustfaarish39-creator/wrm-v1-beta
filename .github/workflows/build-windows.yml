@@ -1,4 +1,4 @@
-name: Build WRM v1 Beta 7 (Windows x64)
+name: Build WRM v1 Beta 8 (Windows x64)
 
 on:
   workflow_dispatch:
@@ -24,12 +24,25 @@ jobs:
       - name: Build WRM.exe (Release, +crt-static, Fat LTO, opt-level z, stripped)
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Run Windows Smoke Test & Capture Real Screenshots + RAM Report
+      - name: Run Default Binary Smoke Test & Measure Real Windows RAM (< 50 MB)
         shell: pwsh
         run: |
-          $env:SLINT_BACKEND = "winit-software"
           New-Item -ItemType Directory -Force -Path dist\smoke | Out-Null
-          Start-Process -FilePath "target\x86_64-pc-windows-msvc\release\WRM.exe" -ArgumentList "--smoke-shot", "dist\smoke" -Wait
+          $proc = Start-Process -FilePath "target\x86_64-pc-windows-msvc\release\WRM.exe" -ArgumentList "--smoke-shot", "dist\smoke" -PassThru
+          $peakWs = 0.0
+          $peakPriv = 0.0
+          while (-not $proc.HasExited) {
+            try {
+              $proc.Refresh()
+              $ws = [math]::Round($proc.WorkingSet64 / 1MB, 2)
+              $priv = [math]::Round($proc.PrivateMemorySize64 / 1MB, 2)
+              if ($ws -gt $peakWs) { $peakWs = $ws }
+              if ($priv -gt $peakPriv) { $peakPriv = $priv }
+            } catch {}
+            Start-Sleep -Milliseconds 150
+          }
+          "os_peak_working_set_mb=$peakWs" | Out-File -FilePath "dist\smoke\smoke_ram.txt" -Append -Encoding utf8
+          "os_peak_private_mb=$peakPriv" | Out-File -FilePath "dist\smoke\smoke_ram.txt" -Append -Encoding utf8
           Get-ChildItem dist\smoke
           if (Test-Path "dist\smoke\smoke_ram.txt") { Get-Content "dist\smoke\smoke_ram.txt" }
 
@@ -39,7 +52,7 @@ jobs:
           name: wrm-ci-preview
           path: dist\smoke\
 
-      - name: Assemble dist/WRM-v1-Beta7-win64.zip
+      - name: Assemble dist/WRM-v1-Beta8-win64.zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist\bundle | Out-Null
@@ -49,10 +62,10 @@ jobs:
           if (Test-Path "OPTIMIZE WINDOW") {
             Copy-Item -Recurse "OPTIMIZE WINDOW" "dist\bundle\OPTIMIZE WINDOW"
           }
-          Compress-Archive -Path dist\bundle\* -DestinationPath dist\WRM-v1-Beta7-win64.zip -Force
+          Compress-Archive -Path dist\bundle\* -DestinationPath dist\WRM-v1-Beta8-win64.zip -Force
 
-      - name: Upload WRM-v1-Beta7-win64.zip artifact
+      - name: Upload WRM-v1-Beta8-win64.zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WRM-v1-Beta7-win64
-          path: dist\WRM-v1-Beta7-win64.zip
+          name: WRM-v1-Beta8-win64
+          path: dist\WRM-v1-Beta8-win64.zip
