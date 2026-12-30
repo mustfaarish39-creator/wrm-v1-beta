@@ -55,7 +55,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 10";
+    title: "WRM v1 Beta 11";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -246,7 +246,7 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Authentic Windows 11 Desktop Icons — crisp 48x48 built-in tools + User & Public Desktop shortcuts
+        // Authentic Windows 11 Desktop Icons — clean This PC + Recycle Bin + User & Public Desktop shortcuts
         if active-view == "shell" : HorizontalLayout {
             x: 10px;
             y: 10px;
@@ -256,25 +256,9 @@ export component WrmShellWindow inherits Window {
             VerticalLayout {
                 spacing: 4px;
                 alignment: start;
-                DesktopShortcut { label: "This PC";     has-icon: root.has-icon-thispc;  icon-image: root.icon-thispc;  icon-kind: "thispc";  badge-color: #60cdff; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "Recycle Bin"; has-icon: root.has-icon-recycle; icon-image: root.icon-recycle; icon-kind: "recycle"; badge-color: #94a3b8; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "Files";       has-icon: root.has-icon-files;   icon-image: root.icon-files;   icon-kind: "files";   badge-color: #fbbf24; clicked => { root.open-view("files"); } }
-                DesktopShortcut { label: "TaskMgr";     has-icon: root.has-icon-taskmgr; icon-image: root.icon-taskmgr; icon-kind: "taskmgr"; badge-color: #34d399; clicked => { root.open-view("taskmgr"); } }
-                DesktopShortcut { label: "Notepad";     has-icon: root.has-icon-notepad; icon-image: root.icon-notepad; icon-kind: "notepad"; badge-color: #60a5fa; clicked => { root.open-view("notepad"); } }
-                DesktopShortcut { label: "Calc";        has-icon: root.has-icon-calc;    icon-image: root.icon-calc;    icon-kind: "calc";    badge-color: #818cf8; clicked => { root.open-view("calc"); } }
-                DesktopShortcut { label: "Notes";       has-icon: root.has-icon-notes;   icon-image: root.icon-notes;   icon-kind: "notes";   badge-color: #f59e0b; clicked => { root.open-view("notes"); } }
-            }
-
-            VerticalLayout {
-                spacing: 4px;
-                alignment: start;
-                DesktopShortcut { label: "Photo";       has-icon: root.has-icon-photo;     icon-image: root.icon-photo;     icon-kind: "photo";     badge-color: #f472b6; clicked => { root.open-view("photo"); } }
-                DesktopShortcut { label: "Paint";       has-icon: root.has-icon-paint;     icon-image: root.icon-paint;     icon-kind: "paint";     badge-color: #a78bfa; clicked => { root.open-view("paint"); } }
-                DesktopShortcut { label: "Player";      has-icon: root.has-icon-play;      icon-image: root.icon-play;      icon-kind: "play";      badge-color: #f87171; clicked => { root.open-view("play"); } }
-                DesktopShortcut { label: "Terminal";    has-icon: root.has-icon-terminal;  icon-image: root.icon-terminal;  icon-kind: "terminal";  badge-color: #38bdf8; clicked => { root.launch-terminal(); } }
-                DesktopShortcut { label: "Wallpaper";   has-icon: root.has-icon-wallpaper; icon-image: root.icon-wallpaper; icon-kind: "wallpaper"; badge-color: #22d3ee; clicked => { root.pick-wallpaper(); } }
-                DesktopShortcut { label: "Settings";    has-icon: root.has-icon-settings;  icon-image: root.icon-settings;  icon-kind: "settings";  badge-color: #94a3b8; clicked => { root.open-view("settings"); } }
-                DesktopShortcut { label: "Explorer";    has-icon: root.has-icon-explorer;  icon-image: root.icon-explorer;  icon-kind: "explorer";  badge-color: #0ea5e9; clicked => { root.launch-explorer(); } }
+                DesktopShortcut { label: "This PC";     has-icon: root.has-icon-thispc;  icon-image: root.icon-thispc;  icon-kind: "thispc";  badge-color: #76b9ed; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "Recycle Bin"; has-icon: root.has-icon-recycle; icon-image: root.icon-recycle; icon-kind: "recycle"; badge-color: #cbd5e1; clicked => { root.open-view("files"); } }
+                DesktopShortcut { label: "Files";       has-icon: root.has-icon-files;   icon-image: root.icon-files;   icon-kind: "files";   badge-color: #eab308; clicked => { root.open-view("files"); } }
             }
 
             if root.desktop-apps.length > 0 : VerticalLayout {
@@ -413,7 +397,7 @@ export component WrmShellWindow inherits Window {
                 Rectangle {
                     height: 38px;
                     border-radius: 19px;
-                    background: #0f131bcc;
+                    background: #1a1a1af2;
                     border-width: 1px;
                     border-color: Theme.border-strong;
 
@@ -423,7 +407,7 @@ export component WrmShellWindow inherits Window {
                         spacing: 10px;
                         VerticalLayout {
                             alignment: center;
-                            TrayVectorIcon { kind: "search"; tint: Theme.accent; icon-size: 15px; }
+                            TrayVectorIcon { kind: "search"; tint: #9ecbfa; icon-size: 15px; }
                         }
                         Text {
                             text: "Search for apps, settings, files, or 128 * 16";
@@ -554,37 +538,38 @@ export component WrmShellWindow inherits Window {
                     spacing: 10px;
                     HorizontalLayout {
                         alignment: space-between;
-                        Text { text: "Pinned"; font-size: 13.5px; font-weight: 700; color: Theme.text-primary; vertical-alignment: center; }
+                        Text { text: "Pinned"; font-size: 13.5px; font-weight: 600; color: Theme.text-primary; vertical-alignment: center; }
                         HorizontalLayout {
                             spacing: 6px;
-                            PillButton { label: "+ Pin App"; height: 26px; clicked => { root.add-dock-app(); } }
-                            PillButton { label: "All apps >"; height: 26px; clicked => { root.start-all-apps-open = true; } }
+                            PillButton { label: "+ Pin"; height: 24px; clicked => { root.add-dock-app(); } }
+                            PillButton { label: "All apps >"; height: 24px; clicked => { root.start-all-apps-open = true; } }
                         }
                     }
 
                     Flickable {
-                        height: 410px;
+                        height: 416px;
                         VerticalLayout {
-                            spacing: 6px;
+                            spacing: 4px;
+                            alignment: start;
 
                             HorizontalLayout {
                                 spacing: 4px;
-                                StartGridTile { label: "Files";    has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #fbbf24; clicked => { root.open-view("files"); } }
-                                StartGridTile { label: "TaskMgr";  has-icon: root.has-icon-taskmgr;  icon-image: root.icon-taskmgr;  icon-kind: "taskmgr";  badge-color: #34d399; clicked => { root.open-view("taskmgr"); } }
-                                StartGridTile { label: "Notepad";  has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #60a5fa; clicked => { root.open-view("notepad"); } }
-                                StartGridTile { label: "Calc";     has-icon: root.has-icon-calc;     icon-image: root.icon-calc;     icon-kind: "calc";     badge-color: #818cf8; clicked => { root.open-view("calc"); } }
-                                StartGridTile { label: "Notes";    has-icon: root.has-icon-notes;    icon-image: root.icon-notes;    icon-kind: "notes";    badge-color: #f59e0b; clicked => { root.open-view("notes"); } }
-                                StartGridTile { label: "Settings"; has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #94a3b8; clicked => { root.open-view("settings"); } }
+                                StartGridTile { label: "Files";    has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #d4a017; clicked => { root.open-view("files"); } }
+                                StartGridTile { label: "TaskMgr";  has-icon: root.has-icon-taskmgr;  icon-image: root.icon-taskmgr;  icon-kind: "taskmgr";  badge-color: #81b8e8; clicked => { root.open-view("taskmgr"); } }
+                                StartGridTile { label: "Notepad";  has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #93c5fd; clicked => { root.open-view("notepad"); } }
+                                StartGridTile { label: "Calc";     has-icon: root.has-icon-calc;     icon-image: root.icon-calc;     icon-kind: "calc";     badge-color: #cbd5e1; clicked => { root.open-view("calc"); } }
+                                StartGridTile { label: "Notes";    has-icon: root.has-icon-notes;    icon-image: root.icon-notes;    icon-kind: "notes";    badge-color: #d6b87a; clicked => { root.open-view("notes"); } }
+                                StartGridTile { label: "Settings"; has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #cbd5e1; clicked => { root.open-view("settings"); } }
                             }
 
                             HorizontalLayout {
                                 spacing: 4px;
-                                StartGridTile { label: "Photo";     has-icon: root.has-icon-photo;     icon-image: root.icon-photo;     icon-kind: "photo";     badge-color: #f472b6; clicked => { root.open-view("photo"); } }
-                                StartGridTile { label: "Paint";     has-icon: root.has-icon-paint;     icon-image: root.icon-paint;     icon-kind: "paint";     badge-color: #a78bfa; clicked => { root.open-view("paint"); } }
-                                StartGridTile { label: "Player";    has-icon: root.has-icon-play;      icon-image: root.icon-play;      icon-kind: "play";      badge-color: #f87171; clicked => { root.open-view("play"); } }
-                                StartGridTile { label: "Terminal";  has-icon: root.has-icon-terminal;  icon-image: root.icon-terminal;  icon-kind: "terminal";  badge-color: #38bdf8; clicked => { root.launcher-open = false; root.launch-terminal(); } }
-                                StartGridTile { label: "Wallpaper"; has-icon: root.has-icon-wallpaper; icon-image: root.icon-wallpaper; icon-kind: "wallpaper"; badge-color: #22d3ee; clicked => { root.launcher-open = false; root.pick-wallpaper(); } }
-                                StartGridTile { label: "Explorer";  has-icon: root.has-icon-explorer;  icon-image: root.icon-explorer;  icon-kind: "explorer";  badge-color: #0ea5e9; clicked => { root.launcher-open = false; root.launch-explorer(); } }
+                                StartGridTile { label: "Photo";     has-icon: root.has-icon-photo;     icon-image: root.icon-photo;     icon-kind: "photo";     badge-color: #81b8e8; clicked => { root.open-view("photo"); } }
+                                StartGridTile { label: "Paint";     has-icon: root.has-icon-paint;     icon-image: root.icon-paint;     icon-kind: "paint";     badge-color: #a3bfe0; clicked => { root.open-view("paint"); } }
+                                StartGridTile { label: "Player";    has-icon: root.has-icon-play;      icon-image: root.icon-play;      icon-kind: "play";      badge-color: #c7d2e0; clicked => { root.open-view("play"); } }
+                                StartGridTile { label: "Terminal";  has-icon: root.has-icon-terminal;  icon-image: root.icon-terminal;  icon-kind: "terminal";  badge-color: #cbd5e1; clicked => { root.launcher-open = false; root.launch-terminal(); } }
+                                StartGridTile { label: "Wallpaper"; has-icon: root.has-icon-wallpaper; icon-image: root.icon-wallpaper; icon-kind: "wallpaper"; badge-color: #81b8e8; clicked => { root.launcher-open = false; root.pick-wallpaper(); } }
+                                StartGridTile { label: "Explorer";  has-icon: root.has-icon-explorer;  icon-image: root.icon-explorer;  icon-kind: "explorer";  badge-color: #d4a017; clicked => { root.launcher-open = false; root.launch-explorer(); } }
                             }
 
                             // Row 3: Installed Third-Party Apps (real extracted Windows icons)
@@ -595,7 +580,7 @@ export component WrmShellWindow inherits Window {
                                     has-icon: papp.has-icon;
                                     icon-image: papp.icon-image;
                                     icon-kind: "app";
-                                    badge-color: papp.color;
+                                    badge-color: #cbd5e1;
                                     clicked => {
                                         root.launcher-open = false;
                                         root.run-launcher-command(papp.path);
@@ -610,73 +595,137 @@ export component WrmShellWindow inherits Window {
                                     has-icon: dapp.has-icon;
                                     icon-image: dapp.icon-image;
                                     icon-kind: "app";
-                                    badge-color: dapp.color;
+                                    badge-color: #cbd5e1;
                                     clicked => { root.launcher-open = false; root.launch-dock-app(dapp.path); }
                                 }
                             }
 
-                            Text { text: "Recommended"; font-size: 13px; font-weight: 700; color: Theme.text-primary; }
+                            Rectangle { height: 6px; background: transparent; }
+
                             HorizontalLayout {
-                                spacing: 8px;
+                                alignment: space-between;
+                                Text { text: "Recommended"; font-size: 13.5px; font-weight: 600; color: Theme.text-primary; vertical-alignment: center; }
+                                PillButton { label: root.shell-fullscreen ? "Windowed" : "Fullscreen"; height: 24px; clicked => { root.toggle-fullscreen(); } }
+                            }
+
+                            // Clean Windows 11 2x2 Recommended items
+                            HorizontalLayout {
+                                spacing: 6px;
                                 Rectangle {
                                     height: 44px;
-                                    border-radius: 6px;
-                                    background: Theme.surface;
+                                    horizontal-stretch: 1;
+                                    border-radius: 5px;
+                                    background: rec1.has-hover ? #ffffff0e : transparent;
                                     HorizontalLayout {
-                                        padding-left: 10px; padding-right: 10px;
+                                        padding-left: 8px; padding-right: 8px; spacing: 10px;
                                         VerticalLayout {
                                             alignment: center;
-                                            Text { text: "Browse Files"; font-size: 12px; font-weight: 600; color: Theme.text-primary; }
-                                            Text { text: "Lazy on-demand explorer"; font-size: 10.5px; color: Theme.text-secondary; }
+                                            if root.has-icon-files : Image { width: 22px; height: 22px; source: root.icon-files; image-fit: contain; }
+                                            if !root.has-icon-files : FluentFallbackGlyph { glyph-size: 20px; kind: "files"; tint: #d4a017; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text { text: "File Explorer"; font-size: 12px; font-weight: 500; color: Theme.text-primary; }
+                                            Text { text: "Quick local file browser"; font-size: 10.5px; color: Theme.text-muted; }
                                         }
                                     }
-                                    TouchArea { mouse-cursor: pointer; clicked => { root.open-view("files"); } }
+                                    rec1 := TouchArea { mouse-cursor: pointer; clicked => { root.open-view("files"); } }
                                 }
                                 Rectangle {
                                     height: 44px;
-                                    border-radius: 6px;
-                                    background: Theme.surface;
+                                    horizontal-stretch: 1;
+                                    border-radius: 5px;
+                                    background: rec2.has-hover ? #ffffff0e : transparent;
                                     HorizontalLayout {
-                                        padding-left: 10px; padding-right: 10px;
+                                        padding-left: 8px; padding-right: 8px; spacing: 10px;
                                         VerticalLayout {
                                             alignment: center;
-                                            Text { text: "Task & RAM Monitor"; font-size: 12px; font-weight: 600; color: Theme.text-primary; }
-                                            Text { text: "Current: " + Math.round(root.wrm-ram-mb) + " MB"; font-size: 10.5px; color: Theme.success; }
+                                            FluentFallbackGlyph { glyph-size: 20px; kind: "taskmgr"; tint: #81b8e8; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text { text: "Task & RAM Monitor"; font-size: 12px; font-weight: 500; color: Theme.text-primary; }
+                                            Text { text: "Active: " + Math.round(root.wrm-ram-mb) + " MB WRM"; font-size: 10.5px; color: Theme.text-muted; }
                                         }
                                     }
-                                    TouchArea { mouse-cursor: pointer; clicked => { root.open-view("taskmgr"); } }
+                                    rec2 := TouchArea { mouse-cursor: pointer; clicked => { root.open-view("taskmgr"); } }
                                 }
                             }
+
                             HorizontalLayout {
-                                spacing: 8px;
-                                PillButton { label: "Stop Old Services (RAM)"; primary: true; clicked => { root.enable-service-shield(); } }
-                                PillButton { label: root.shell-fullscreen ? "Windowed Mode" : "Fullscreen Mode"; clicked => { root.toggle-fullscreen(); } }
-                                PillButton { label: "Trim Idle RAM"; clicked => { root.trim-ram-now(); } }
+                                spacing: 6px;
+                                Rectangle {
+                                    height: 44px;
+                                    horizontal-stretch: 1;
+                                    border-radius: 5px;
+                                    background: rec3.has-hover ? #ffffff0e : transparent;
+                                    HorizontalLayout {
+                                        padding-left: 8px; padding-right: 8px; spacing: 10px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            FluentFallbackGlyph { glyph-size: 20px; kind: "settings"; tint: #cbd5e1; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text { text: "Service RAM Shield"; font-size: 12px; font-weight: 500; color: Theme.text-primary; }
+                                            Text { text: "Stop background bloat"; font-size: 10.5px; color: Theme.text-muted; }
+                                        }
+                                    }
+                                    rec3 := TouchArea { mouse-cursor: pointer; clicked => { root.enable-service-shield(); } }
+                                }
+                                Rectangle {
+                                    height: 44px;
+                                    horizontal-stretch: 1;
+                                    border-radius: 5px;
+                                    background: rec4.has-hover ? #ffffff0e : transparent;
+                                    HorizontalLayout {
+                                        padding-left: 8px; padding-right: 8px; spacing: 10px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            TrayVectorIcon { kind: "ram"; tint: #81b8e8; icon-size: 18px; }
+                                        }
+                                        VerticalLayout {
+                                            alignment: center;
+                                            Text { text: "Trim Idle Memory"; font-size: 12px; font-weight: 500; color: Theme.text-primary; }
+                                            Text { text: "Release cold pages"; font-size: 10.5px; color: Theme.text-muted; }
+                                        }
+                                    }
+                                    rec4 := TouchArea { mouse-cursor: pointer; clicked => { root.trim-ram-now(); } }
+                                }
                             }
                         }
                     }
                 }
 
-                // Bottom Windows 11 Start Footer Bar (User Profile left + Power/Lock right)
+                // Bottom Windows 11 Start Footer Bar (User Avatar left + Lock/Sleep/Power right)
                 Rectangle {
                     height: 46px;
                     border-radius: 8px;
-                    background: #141822cc;
+                    background: #1b1b1bf0;
+                    border-width: 1px;
+                    border-color: #ffffff10;
                     HorizontalLayout {
-                        padding-left: 14px;
+                        padding-left: 12px;
                         padding-right: 12px;
                         alignment: space-between;
                         HorizontalLayout {
-                            spacing: 8px;
+                            spacing: 10px;
                             alignment: start;
                             VerticalLayout {
                                 alignment: center;
-                                TrayVectorIcon { kind: "user"; tint: Theme.text-primary; icon-size: 16px; }
+                                Rectangle {
+                                    width: 26px;
+                                    height: 26px;
+                                    border-radius: 13px;
+                                    background: #ffffff18;
+                                    TrayVectorIcon { x: 6px; y: 6px; kind: "user"; tint: #e5e5e5; icon-size: 14px; }
+                                }
                             }
                             Text {
-                                text: root.current-user-name + "  •  " + Math.round(root.wrm-ram-mb) + " MB  •  " + Theme.version;
-                                font-size: 11.5px;
-                                color: Theme.text-secondary;
+                                text: root.current-user-name;
+                                font-size: 12.5px;
+                                font-weight: 500;
+                                color: Theme.text-primary;
                                 vertical-alignment: center;
                             }
                         }
@@ -851,10 +900,10 @@ export component WrmShellWindow inherits Window {
             }
         }
 
-        // Authentic Windows 11 Quick Settings Flyout (3x2 Fluent Tile Grid + Sliders + Footer)
+        // Authentic Windows 11 Quick Settings Flyout (3x2 Fluent Tile Grid + Thumbs + Neutral Footer)
         if control-center-open : GlassIsland {
             width: 360px;
-            height: 332px;
+            height: 342px;
             x: parent.width - self.width - 12px;
             y: parent.height - self.height - 58px;
             background: Theme.surface-strong;
@@ -870,10 +919,10 @@ export component WrmShellWindow inherits Window {
                     Rectangle {
                         height: 48px;
                         horizontal-stretch: 1;
-                        border-radius: 6px;
-                        background: wifi-on ? #0078d4 : (t-wifi.has-hover ? #363c4a : #2b303ccc);
+                        border-radius: 5px;
+                        background: wifi-on ? (t-wifi.has-hover ? #1975c5 : #0067c0) : (t-wifi.has-hover ? #ffffff18 : #ffffff0e);
                         border-width: 1px;
-                        border-color: wifi-on ? #3399ff : #ffffff18;
+                        border-color: wifi-on ? #ffffff1a : #ffffff12;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
@@ -881,39 +930,39 @@ export component WrmShellWindow inherits Window {
                                 alignment: center;
                                 spacing: 5px;
                                 TrayVectorIcon { kind: "wifi"; tint: #ffffff; icon-size: 14px; }
-                                Text { text: "Wi-Fi"; font-size: 12px; font-weight: 600; color: #ffffff; vertical-alignment: center; }
+                                Text { text: "Wi-Fi"; font-size: 11.5px; font-weight: 500; color: #ffffff; vertical-alignment: center; }
                             }
-                            Text { text: wifi-on ? "Connected" : "Off"; font-size: 10px; color: #ffffffb8; horizontal-alignment: center; }
+                            Text { text: wifi-on ? "Connected" : "Off"; font-size: 10px; color: #ffffffb0; horizontal-alignment: center; }
                         }
                         t-wifi := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-wifi(); } }
                     }
                     Rectangle {
                         height: 48px;
                         horizontal-stretch: 1;
-                        border-radius: 6px;
-                        background: bluetooth-on ? #0078d4 : (t-bt.has-hover ? #363c4a : #2b303ccc);
+                        border-radius: 5px;
+                        background: bluetooth-on ? (t-bt.has-hover ? #1975c5 : #0067c0) : (t-bt.has-hover ? #ffffff18 : #ffffff0e);
                         border-width: 1px;
-                        border-color: bluetooth-on ? #3399ff : #ffffff18;
+                        border-color: bluetooth-on ? #ffffff1a : #ffffff12;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
-                            Text { text: "Bluetooth"; font-size: 12px; font-weight: 600; color: #ffffff; horizontal-alignment: center; }
-                            Text { text: bluetooth-on ? "Ready" : "Off"; font-size: 10px; color: #ffffffb8; horizontal-alignment: center; }
+                            Text { text: "Bluetooth"; font-size: 11.5px; font-weight: 500; color: #ffffff; horizontal-alignment: center; }
+                            Text { text: bluetooth-on ? "Ready" : "Off"; font-size: 10px; color: #ffffffb0; horizontal-alignment: center; }
                         }
                         t-bt := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-bluetooth(); } }
                     }
                     Rectangle {
                         height: 48px;
                         horizontal-stretch: 1;
-                        border-radius: 6px;
-                        background: night-light-on ? #0078d4 : (t-nl.has-hover ? #363c4a : #2b303ccc);
+                        border-radius: 5px;
+                        background: night-light-on ? (t-nl.has-hover ? #1975c5 : #0067c0) : (t-nl.has-hover ? #ffffff18 : #ffffff0e);
                         border-width: 1px;
-                        border-color: night-light-on ? #3399ff : #ffffff18;
+                        border-color: night-light-on ? #ffffff1a : #ffffff12;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
-                            Text { text: "Night Light"; font-size: 12px; font-weight: 600; color: #ffffff; horizontal-alignment: center; }
-                            Text { text: night-light-on ? "Warm" : "Standard"; font-size: 10px; color: #ffffffb8; horizontal-alignment: center; }
+                            Text { text: "Night Light"; font-size: 11.5px; font-weight: 500; color: #ffffff; horizontal-alignment: center; }
+                            Text { text: night-light-on ? "Warm" : "Standard"; font-size: 10px; color: #ffffffb0; horizontal-alignment: center; }
                         }
                         t-nl := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-night-light(); } }
                     }
@@ -925,100 +974,128 @@ export component WrmShellWindow inherits Window {
                     Rectangle {
                         height: 48px;
                         horizontal-stretch: 1;
-                        border-radius: 6px;
-                        background: root.auto-hide-dock ? #0078d4 : (t-ah.has-hover ? #363c4a : #2b303ccc);
+                        border-radius: 5px;
+                        background: root.auto-hide-dock ? (t-ah.has-hover ? #1975c5 : #0067c0) : (t-ah.has-hover ? #ffffff18 : #ffffff0e);
                         border-width: 1px;
-                        border-color: root.auto-hide-dock ? #3399ff : #ffffff18;
+                        border-color: root.auto-hide-dock ? #ffffff1a : #ffffff12;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
-                            Text { text: "Auto-Hide"; font-size: 12px; font-weight: 600; color: #ffffff; horizontal-alignment: center; }
-                            Text { text: root.auto-hide-dock ? "Hover On" : "Pinned"; font-size: 10px; color: #ffffffb8; horizontal-alignment: center; }
+                            Text { text: "Auto-Hide"; font-size: 11.5px; font-weight: 500; color: #ffffff; horizontal-alignment: center; }
+                            Text { text: root.auto-hide-dock ? "Hover On" : "Pinned"; font-size: 10px; color: #ffffffb0; horizontal-alignment: center; }
                         }
                         t-ah := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-auto-hide(); } }
                     }
                     Rectangle {
                         height: 48px;
                         horizontal-stretch: 1;
-                        border-radius: 6px;
-                        background: Theme.dark-mode ? #0078d4 : (t-dm.has-hover ? #363c4a : #2b303ccc);
+                        border-radius: 5px;
+                        background: Theme.dark-mode ? (t-dm.has-hover ? #1975c5 : #0067c0) : (t-dm.has-hover ? #ffffff18 : #ffffff0e);
                         border-width: 1px;
-                        border-color: Theme.dark-mode ? #3399ff : #ffffff18;
+                        border-color: Theme.dark-mode ? #ffffff1a : #ffffff12;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
-                            Text { text: "Theme"; font-size: 12px; font-weight: 600; color: #ffffff; horizontal-alignment: center; }
-                            Text { text: Theme.dark-mode ? "Dark" : "Light"; font-size: 10px; color: #ffffffb8; horizontal-alignment: center; }
+                            Text { text: "Theme"; font-size: 11.5px; font-weight: 500; color: #ffffff; horizontal-alignment: center; }
+                            Text { text: Theme.dark-mode ? "Dark" : "Light"; font-size: 10px; color: #ffffffb0; horizontal-alignment: center; }
                         }
                         t-dm := TouchArea { mouse-cursor: pointer; clicked => { Theme.dark-mode = !Theme.dark-mode; } }
                     }
                     Rectangle {
                         height: 48px;
                         horizontal-stretch: 1;
-                        border-radius: 6px;
-                        background: t-sh.has-hover ? #0078d4 : #2b303ccc;
+                        border-radius: 5px;
+                        background: t-sh.has-hover ? #ffffff18 : #ffffff0e;
                         border-width: 1px;
-                        border-color: #ffffff18;
+                        border-color: #ffffff12;
                         VerticalLayout {
                             alignment: center;
                             spacing: 2px;
-                            Text { text: "RAM Shield"; font-size: 12px; font-weight: 600; color: #ffffff; horizontal-alignment: center; }
-                            Text { text: Math.round(root.wrm-ram-mb) + " MB WRM"; font-size: 10px; color: #ffffffb8; horizontal-alignment: center; }
+                            Text { text: "RAM Shield"; font-size: 11.5px; font-weight: 500; color: #ffffff; horizontal-alignment: center; }
+                            Text { text: Math.round(root.wrm-ram-mb) + " MB WRM"; font-size: 10px; color: #ffffffb0; horizontal-alignment: center; }
                         }
                         t-sh := TouchArea { mouse-cursor: pointer; clicked => { root.enable-service-shield(); } }
                     }
                 }
 
-                // Brightness Slider
+                // Windows 11 Brightness Slider (Sun SVG + 4px Track + 16px Circular Thumb)
                 HorizontalLayout {
                     spacing: 10px;
-                    height: 28px;
+                    height: 30px;
                     VerticalLayout {
                         alignment: center;
-                        width: 24px;
-                        Text { text: "Br"; font-size: 11px; font-weight: 700; color: Theme.text-secondary; horizontal-alignment: center; }
+                        width: 22px;
+                        TrayVectorIcon { kind: "brightness"; tint: Theme.text-primary; icon-size: 16px; }
                     }
-                    VerticalLayout {
-                        alignment: center;
+                    Rectangle {
                         horizontal-stretch: 1;
+                        height: 30px;
                         Rectangle {
-                            height: 6px;
-                            border-radius: 3px;
-                            background: Theme.surface-hover;
-                            Rectangle { width: parent.width * root.brightness-level; height: 100%; border-radius: 3px; background: #0078d4; }
-                            TouchArea {
-                                clicked => {
-                                    root.brightness-level = Math.max(0.1, Math.min(1.0, self.mouse-x / parent.width));
-                                    root.set-brightness(root.brightness-level);
-                                }
+                            y: 13px;
+                            width: 100%;
+                            height: 4px;
+                            border-radius: 2px;
+                            background: #ffffff28;
+                            Rectangle { width: parent.width * root.brightness-level; height: 100%; border-radius: 2px; background: #76b9ed; }
+                        }
+                        Rectangle {
+                            x: (parent.width - 16px) * root.brightness-level;
+                            y: 7px;
+                            width: 16px;
+                            height: 16px;
+                            border-radius: 8px;
+                            background: #383838;
+                            border-width: 1px;
+                            border-color: #ffffff30;
+                            Rectangle { x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: #76b9ed; }
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.brightness-level = Math.max(0.1, Math.min(1.0, self.mouse-x / parent.width));
+                                root.set-brightness(root.brightness-level);
                             }
                         }
                     }
                     Text { text: Math.round(root.brightness-level * 100) + "%"; width: 34px; font-size: 11.5px; color: Theme.text-secondary; horizontal-alignment: right; vertical-alignment: center; }
                 }
 
-                // Master Volume Slider
+                // Windows 11 Master Volume Slider (Speaker SVG + 4px Track + 16px Circular Thumb)
                 HorizontalLayout {
                     spacing: 10px;
-                    height: 28px;
+                    height: 30px;
                     VerticalLayout {
                         alignment: center;
-                        width: 24px;
-                        TrayVectorIcon { kind: "volume"; tint: Theme.text-primary; icon-size: 15px; }
+                        width: 22px;
+                        TrayVectorIcon { kind: "volume"; tint: Theme.text-primary; icon-size: 16px; }
                     }
-                    VerticalLayout {
-                        alignment: center;
+                    Rectangle {
                         horizontal-stretch: 1;
+                        height: 30px;
                         Rectangle {
-                            height: 6px;
-                            border-radius: 3px;
-                            background: Theme.surface-hover;
-                            Rectangle { width: parent.width * root.volume-level; height: 100%; border-radius: 3px; background: #0078d4; }
-                            TouchArea {
-                                clicked => {
-                                    root.volume-level = Math.max(0.0, Math.min(1.0, self.mouse-x / parent.width));
-                                    root.set-volume(root.volume-level);
-                                }
+                            y: 13px;
+                            width: 100%;
+                            height: 4px;
+                            border-radius: 2px;
+                            background: #ffffff28;
+                            Rectangle { width: parent.width * root.volume-level; height: 100%; border-radius: 2px; background: #76b9ed; }
+                        }
+                        Rectangle {
+                            x: (parent.width - 16px) * root.volume-level;
+                            y: 7px;
+                            width: 16px;
+                            height: 16px;
+                            border-radius: 8px;
+                            background: #383838;
+                            border-width: 1px;
+                            border-color: #ffffff30;
+                            Rectangle { x: 4px; y: 4px; width: 8px; height: 8px; border-radius: 4px; background: #76b9ed; }
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.volume-level = Math.max(0.0, Math.min(1.0, self.mouse-x / parent.width));
+                                root.set-volume(root.volume-level);
                             }
                         }
                     }
@@ -1030,14 +1107,16 @@ export component WrmShellWindow inherits Window {
                     PillButton { label: "Wallpaper"; height: 28px; clicked => { root.pick-wallpaper(); } }
                     PillButton { label: root.shell-fullscreen ? "Window" : "Full"; height: 28px; clicked => { root.toggle-fullscreen(); } }
                     PillButton { label: "Settings"; height: 28px; clicked => { root.control-center-open = false; root.open-view("settings"); } }
-                    PillButton { label: "Explorer"; height: 28px; danger: true; clicked => { root.launch-explorer(); } }
+                    PillButton { label: "Explorer"; height: 28px; clicked => { root.launch-explorer(); } }
                 }
 
                 // Windows 11 Quick Settings Footer
                 Rectangle {
                     height: 36px;
                     border-radius: 8px;
-                    background: #141822cc;
+                    background: #1b1b1bf0;
+                    border-width: 1px;
+                    border-color: #ffffff10;
                     HorizontalLayout {
                         padding-left: 12px;
                         padding-right: 12px;
@@ -1148,39 +1227,43 @@ export component WrmShellWindow inherits Window {
                 padding-right: 12px;
                 alignment: space-between;
 
-                // Left: Subtle Windows 11 Widget / Live WRM RAM Pill
+                // Left: Subtle Windows 11 Widget / Status Chip
                 Rectangle {
-                    width: 180px;
+                    width: 156px;
                     height: 36px;
                     y: 6px;
-                    border-radius: 6px;
-                    background: pill-touch.has-hover ? Theme.surface-hover : transparent;
+                    border-radius: 5px;
+                    background: pill-touch.has-hover || root.pill-open ? Theme.surface-hover : transparent;
                     HorizontalLayout {
                         padding-left: 8px;
                         padding-right: 8px;
-                        spacing: 6px;
+                        spacing: 8px;
                         alignment: start;
-                        if root.media-playing : HorizontalLayout {
-                            spacing: 2px;
+                        VerticalLayout {
                             alignment: center;
-                            Rectangle { width: 2.5px; height: root.wave-tick == 0 ? 14px : 7px; border-radius: 2px; background: Theme.accent; }
-                            Rectangle { width: 2.5px; height: root.wave-tick == 1 ? 16px : 9px; border-radius: 2px; background: Theme.accent; }
-                            Rectangle { width: 2.5px; height: root.wave-tick == 2 ? 15px : 6px; border-radius: 2px; background: Theme.accent; }
+                            if root.media-playing : HorizontalLayout {
+                                spacing: 2px;
+                                alignment: center;
+                                Rectangle { width: 2.5px; height: root.wave-tick == 0 ? 13px : 6px; border-radius: 1.5px; background: #76b9ed; }
+                                Rectangle { width: 2.5px; height: root.wave-tick == 1 ? 15px : 8px; border-radius: 1.5px; background: #76b9ed; }
+                                Rectangle { width: 2.5px; height: root.wave-tick == 2 ? 14px : 6px; border-radius: 1.5px; background: #76b9ed; }
+                            }
+                            if !root.media-playing : TrayVectorIcon { kind: "ram"; tint: #9ecbfa; icon-size: 16px; }
                         }
                         VerticalLayout {
                             alignment: center;
                             Text {
                                 text: root.detected-otp != ""
-                                    ? ("OTP: " + root.detected-otp)
-                                    : (root.timer-running ? ("Timer " + root.timer-label) : (Math.round(root.wrm-ram-mb) + " MB RAM"));
+                                    ? ("OTP  " + root.detected-otp)
+                                    : (root.timer-running ? ("Focus  " + root.timer-label) : (Math.round(root.wrm-ram-mb) + " MB active"));
                                 font-size: 11.5px;
-                                font-weight: 600;
+                                font-weight: 500;
                                 color: Theme.text-primary;
                             }
                             Text {
-                                text: root.media-playing ? root.media-track : "WRM Shell";
+                                text: root.media-playing ? root.media-track : "Minimal Shell";
                                 font-size: 10px;
-                                color: Theme.text-secondary;
+                                color: Theme.text-muted;
                                 overflow: elide;
                             }
                         }
@@ -1195,25 +1278,29 @@ export component WrmShellWindow inherits Window {
                     }
                 }
 
-                // Center: Authentic Windows 11 Start + Search Pill + Task View + ALL Utility Icons
+                // Center: Authentic Windows 11 Start + Search Pill + Task View + Core Pins + Live Running Apps
                 HorizontalLayout {
-                    spacing: 3px;
+                    spacing: 4px;
                     alignment: center;
 
-                    Win11StartLogo { active: root.launcher-open; clicked => { root.open-launcher(); } }
+                    Rectangle {
+                        width: 38px;
+                        height: 48px;
+                        Win11StartLogo { y: 5px; active: root.launcher-open; clicked => { root.open-launcher(); } }
+                    }
 
                     // Windows 11 Rounded Search Bar
                     Rectangle {
-                        width: 148px;
+                        width: 164px;
                         height: 30px;
                         y: 9px;
                         border-radius: 15px;
-                        background: search-touch.has-hover ? #ffffff22 : #ffffff14;
+                        background: search-touch.has-hover ? #ffffff1c : #ffffff12;
                         border-width: 1px;
-                        border-color: #ffffff1c;
+                        border-color: #ffffff1a;
                         HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
+                            padding-left: 11px;
+                            padding-right: 11px;
                             spacing: 8px;
                             alignment: start;
                             VerticalLayout {
@@ -1233,40 +1320,36 @@ export component WrmShellWindow inherits Window {
                         width: 38px;
                         height: 38px;
                         y: 5px;
-                        border-radius: 6px;
+                        border-radius: 5px;
                         background: tv-touch.has-hover || root.switcher-open ? Theme.surface-hover : transparent;
                         TrayVectorIcon { x: 11px; y: 11px; kind: "taskview"; tint: Theme.text-primary; icon-size: 16px; }
                         tv-touch := TouchArea { mouse-cursor: pointer; clicked => { root.open-switcher(); } }
                     }
 
-                    IconButton { y: 6px; has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #fbbf24; tooltip: "Files";    active: root.active-view == "files";    clicked => { root.open-view("files"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-taskmgr;  icon-image: root.icon-taskmgr;  icon-kind: "taskmgr";  badge-color: #34d399; tooltip: "TaskMgr";  active: root.active-view == "taskmgr";  clicked => { root.open-view("taskmgr"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #60a5fa; tooltip: "Notepad";  active: root.active-view == "notepad";  clicked => { root.open-view("notepad"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-calc;     icon-image: root.icon-calc;     icon-kind: "calc";     badge-color: #818cf8; tooltip: "Calc";     active: root.active-view == "calc";     clicked => { root.open-view("calc"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-notes;    icon-image: root.icon-notes;    icon-kind: "notes";    badge-color: #f59e0b; tooltip: "Notes";    active: root.active-view == "notes";    clicked => { root.open-view("notes"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-photo;    icon-image: root.icon-photo;    icon-kind: "photo";    badge-color: #f472b6; tooltip: "Photo";    active: root.active-view == "photo";    clicked => { root.open-view("photo"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-paint;    icon-image: root.icon-paint;    icon-kind: "paint";    badge-color: #a78bfa; tooltip: "Paint";    active: root.active-view == "paint";    clicked => { root.open-view("paint"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-play;     icon-image: root.icon-play;     icon-kind: "play";     badge-color: #f87171; tooltip: "Player";   active: root.active-view == "play";     clicked => { root.open-view("play"); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-terminal; icon-image: root.icon-terminal; icon-kind: "terminal"; badge-color: #38bdf8; tooltip: "Terminal"; active: false;                      clicked => { root.launch-terminal(); } }
-                    IconButton { y: 6px; has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #94a3b8; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.open-view("settings"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-files;    icon-image: root.icon-files;    icon-kind: "files";    badge-color: #d4a017; tooltip: "Files";    active: root.active-view == "files";    clicked => { root.open-view("files"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-terminal; icon-image: root.icon-terminal; icon-kind: "terminal"; badge-color: #cbd5e1; tooltip: "Terminal"; active: false;                      clicked => { root.launch-terminal(); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-taskmgr;  icon-image: root.icon-taskmgr;  icon-kind: "taskmgr";  badge-color: #81b8e8; tooltip: "TaskMgr";  active: root.active-view == "taskmgr";  clicked => { root.open-view("taskmgr"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-notepad;  icon-image: root.icon-notepad;  icon-kind: "notepad";  badge-color: #93c5fd; tooltip: "Notepad";  active: root.active-view == "notepad";  clicked => { root.open-view("notepad"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-paint;    icon-image: root.icon-paint;    icon-kind: "paint";    badge-color: #a3bfe0; tooltip: "Paint";    active: root.active-view == "paint";    clicked => { root.open-view("paint"); } }
+                    IconButton { y: 5px; has-icon: root.has-icon-settings; icon-image: root.icon-settings; icon-kind: "settings"; badge-color: #cbd5e1; tooltip: "Settings"; active: root.active-view == "settings"; clicked => { root.open-view("settings"); } }
 
                     for rapp in root.running-apps : IconButton {
-                        y: 6px;
+                        y: 5px;
                         has-icon: rapp.has-icon;
                         icon-image: rapp.icon-image;
                         icon-kind: "app";
-                        badge-color: rapp.color;
+                        badge-color: #cbd5e1;
                         tooltip: rapp.name;
                         active: true;
                         clicked => { root.focus-window(rapp.path); }
                     }
 
                     for dapp in root.dock-apps : IconButton {
-                        y: 6px;
+                        y: 5px;
                         has-icon: dapp.has-icon;
                         icon-image: dapp.icon-image;
                         icon-kind: "app";
-                        badge-color: dapp.color;
+                        badge-color: #cbd5e1;
                         tooltip: dapp.name;
                         clicked => { root.launch-dock-app(dapp.path); }
                     }
@@ -1282,9 +1365,9 @@ export component WrmShellWindow inherits Window {
                         width: 28px;
                         height: 36px;
                         y: 6px;
-                        border-radius: 6px;
+                        border-radius: 5px;
                         background: chev-touch.has-hover ? Theme.surface-hover : transparent;
-                        TrayVectorIcon { x: 6px; y: 10px; kind: "chevron"; tint: root.auto-hide-dock ? Theme.accent : Theme.text-primary; icon-size: 16px; }
+                        TrayVectorIcon { x: 6px; y: 10px; kind: "chevron"; tint: root.auto-hide-dock ? #76b9ed : Theme.text-primary; icon-size: 16px; }
                         chev-touch := TouchArea { mouse-cursor: pointer; clicked => { root.toggle-auto-hide(); } }
                     }
 
@@ -1293,7 +1376,7 @@ export component WrmShellWindow inherits Window {
                         width: 30px;
                         height: 36px;
                         y: 6px;
-                        border-radius: 6px;
+                        border-radius: 5px;
                         background: clip-btn.has-hover || root.clipboard-open ? Theme.surface-hover : transparent;
                         TrayVectorIcon { x: 7px; y: 10px; kind: "clipboard"; tint: Theme.text-primary; icon-size: 15px; }
                         clip-btn := TouchArea { mouse-cursor: pointer; clicked => { root.open-clipboard(); } }
@@ -1304,7 +1387,7 @@ export component WrmShellWindow inherits Window {
                         width: 78px;
                         height: 36px;
                         y: 6px;
-                        border-radius: 6px;
+                        border-radius: 5px;
                         background: tray-touch.has-hover || root.control-center-open ? Theme.surface-hover : transparent;
                         HorizontalLayout {
                             padding-left: 8px;
@@ -1330,7 +1413,7 @@ export component WrmShellWindow inherits Window {
                         width: 96px;
                         height: 36px;
                         y: 6px;
-                        border-radius: 6px;
+                        border-radius: 5px;
                         background: clk-touch.has-hover || root.pill-open ? Theme.surface-hover : transparent;
                         HorizontalLayout {
                             padding-left: 6px;
@@ -1344,7 +1427,7 @@ export component WrmShellWindow inherits Window {
                             }
                             VerticalLayout {
                                 alignment: center;
-                                TrayVectorIcon { kind: "bell"; tint: root.detected-otp != "" ? Theme.accent : Theme.text-secondary; icon-size: 14px; }
+                                TrayVectorIcon { kind: "bell"; tint: root.detected-otp != "" ? #76b9ed : Theme.text-secondary; icon-size: 14px; }
                             }
                         }
                         clk-touch := TouchArea {

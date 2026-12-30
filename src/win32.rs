@@ -378,7 +378,7 @@ pub fn run_guard_loop(_parent_pid: u32) {}
 pub fn find_wrm_hwnd() -> Option<isize> {
     use windows::core::PCWSTR;
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
-    let wide: Vec<u16> = "WRM v1 Beta 10\0".encode_utf16().collect();
+    let wide: Vec<u16> = "WRM v1 Beta 11\0".encode_utf16().collect();
     unsafe {
         FindWindowW(PCWSTR::null(), PCWSTR(wide.as_ptr()))
             .ok()

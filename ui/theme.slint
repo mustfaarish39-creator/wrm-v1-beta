@@ -1,35 +1,36 @@
 export global Theme {
     in-out property <bool> dark-mode: true;
-    in-out property <string> version: "WRM v1 Beta 10";
+    in-out property <string> version: "WRM v1 Beta 11";
     in-out property <color> adaptive-accent: #60cdff;
-    in-out property <color> adaptive-tint: #1c222d;
+    in-out property <color> adaptive-tint: #202020;
 
-    out property <color> bg: dark-mode ? #141821f0 : #f3f3f3f2;
-    out property <color> surface: dark-mode ? #242936d4 : #ffffffe0;
-    out property <color> surface-strong: dark-mode ? #1f2430f5 : #f9f9fbf7;
-    out property <color> surface-hover: dark-mode ? #ffffff18 : #0000000d;
-    out property <color> taskbar-bg: dark-mode ? #1c202ae6 : #eef2f7e8;
-    out property <color> taskbar-border: dark-mode ? #ffffff22 : #00000018;
-    out property <color> island-bg: dark-mode ? #1f2430f0 : #fffffff0;
-    out property <color> island-border: dark-mode ? #ffffff24 : #0000001c;
-    out property <color> border: dark-mode ? #ffffff1a : #00000016;
-    out property <color> border-strong: dark-mode ? #ffffff2e : #00000028;
+    out property <color> bg: dark-mode ? #1c1c1cf5 : #f3f3f3f5;
+    out property <color> surface: dark-mode ? #ffffff0d : #ffffffe6;
+    out property <color> surface-strong: dark-mode ? #242424f5 : #f9f9fbf8;
+    out property <color> surface-hover: dark-mode ? #ffffff16 : #0000000d;
+    out property <color> taskbar-bg: dark-mode ? #202020eb : #eeeeeeeb;
+    out property <color> taskbar-border: dark-mode ? #ffffff16 : #00000018;
+    out property <color> island-bg: dark-mode ? #242424f4 : #fffffff2;
+    out property <color> island-border: dark-mode ? #ffffff1a : #00000018;
+    out property <color> border: dark-mode ? #ffffff14 : #00000014;
+    out property <color> border-strong: dark-mode ? #ffffff24 : #00000024;
 
     out property <color> text-primary: dark-mode ? #ffffff : #1a1a1a;
-    out property <color> text-secondary: dark-mode ? #b8c2d1 : #5a6270;
-    out property <color> text-muted: dark-mode ? #8490a3 : #737b88;
+    out property <color> text-secondary: dark-mode ? #c8c8c8 : #5a5a5a;
+    out property <color> text-muted: dark-mode ? #9a9a9a : #737373;
 
     out property <color> accent: adaptive-accent;
-    out property <color> accent-soft: dark-mode ? #0078d444 : #0078d422;
-    out property <color> success: dark-mode ? #4ade80 : #107c10;
-    out property <color> warning: dark-mode ? #fbbf24 : #ca5010;
-    out property <color> danger: dark-mode ? #f87171 : #c50f1f;
+    out property <color> accent-tile: dark-mode ? #0067c0 : #005fb8;
+    out property <color> accent-soft: dark-mode ? #0067c038 : #005fb822;
+    out property <color> success: dark-mode ? #6ccb5f : #0f7b0f;
+    out property <color> warning: dark-mode ? #fce100 : #9d5d00;
+    out property <color> danger: dark-mode ? #c42b1c : #c42b1c;
 
     out property <string> font-ui: "Segoe UI Variable";
     out property <string> font-mono: "Cascadia Code";
-    out property <length> radius-sm: 6px;
+    out property <length> radius-sm: 4px;
     out property <length> radius-md: 8px;
     out property <length> radius-lg: 12px;
-    out property <length> radius-island: 12px;
+    out property <length> radius-island: 10px;
     out property <length> radius-pill: 999px;
 }

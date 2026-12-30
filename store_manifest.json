@@ -1,7 +1,7 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.10",
+  "version": "1.0.0-beta.11",
   "section": "projects",
   "category": "Projects",
   "type": "project",
@@ -9,22 +9,20 @@
   "developer": "M Networks Global",
   "status": "beta",
   "ramBudget": "Under 50 MB active RAM (Zero-GPU Software Renderer + WorkingSet Trim + Old Services RAM Shield)",
-  "description": "WRM v1 Beta 10: Authentic Windows 11 Desktop, Start Menu ('All apps' + Pinned third-party apps) & Acrylic Taskbar shell in pure Rust — running strictly under 50 MB private/active RAM on real Windows 10/11 PCs. Extracts crisp native 48x48 icons (PrivateExtractIconsW + IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder + Lanczos3 downscale) with zero blur across 21 Desktop shortcuts (3 columns, 2-line labels), Start Menu, Search results, Window Switcher, and live running Taskbar apps.",
+  "description": "WRM v1 Beta 11: Polished Windows 11 Dark Mica Desktop, Start Menu ('All apps' + 2x2 Recommended + User Avatar footer) & Acrylic Taskbar shell in pure Rust — zero neon/AI clutter, running strictly under 50 MB private/active RAM on real Windows 10/11 PCs. Renders crisp native 48x48 Desktop icons, Quick Settings with circular slider thumbs, and real 3rd-party Win32 & UWP icons across Desktop, Start Menu, Search, Switcher, and Live Taskbar windows.",
   "keyFeatures": [
-    "Razor-Sharp 48x48 Icons (Zero Blur): Native 48x48 PrivateExtractIconsW + IShellItemImageFactory + Lanczos3 downscale (1:1 on Desktop, 2:1 on Taskbar) + 2-line wrapped drop-shadow Desktop labels (up to 21 shortcuts)",
+    "Authentic Windows 11 Dark Mica UI (Zero Neon): Official #242424 Mica flyouts, #202020 Acrylic taskbar, clean Desktop (This PC, Recycle Bin, Files + real Desktop shortcuts), 2x2 Recommended Start grid & Quick Settings with circular slider thumbs",
+    "Razor-Sharp 48x48 Icons (Zero Blur): Native 48x48 PrivateExtractIconsW + IShellItemImageFactory + Lanczos3 downscale (1:1 on Desktop, 2:1 on Taskbar)",
     "Real 3rd-Party App Icon Extraction: IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder for Win32, UWP/Store apps, Desktop shortcuts, Search, Start Menu, Switcher & live running Taskbar windows",
     "Under 50 MB Real RAM: pure CPU software compositing (no OpenGL/WGL driver bloat) + 1280x720 capped wallpaper + EmptyWorkingSet trim",
-    "Exact Windows 11 Look: drop-shadow desktop labels (no boxes), 48px centered Acrylic taskbar, Start Menu with Pinned + 'All apps >' + Username footer, 3x2 Fluent Quick Settings & Show Desktop sliver",
     "Automatic Old-Services RAM Shield: backs up & stops SysMain, WSearch, DiagTrack, Widgets, SearchHost, StartMenuExperienceHost, ShellExperienceHost & Edge Startup Boost",
     "100% Reversible: Uninstall.bat & Settings 'Restore Old Services' restore exact original service StartupTypes & policies",
-    "Cursor Auto-Hide Dock toggle + wallpaper-adaptive accent extraction + custom wallpaper picker",
-    "Dynamic Center Pill (1-click 2FA/OTP copy, Focus Timer, Media Waveform, AI Quota Rings, Screen Clip)",
-    "Live Window Switcher (Alt+Q / Ctrl+Alt+Tab) & Alt+Space Spotlight launcher",
+    "Cursor Auto-Hide Dock toggle + dynamic Center Pill + Live Window Switcher (Alt+Q) & Alt+Space Spotlight launcher",
     "Bulletproof safety: <1 MB crash-guard (--guard), side-by-side preview (--try), --restore & Ctrl+Alt+Shift+E",
     "Full built-in suite: Files, TaskMgr, Notepad, Calc, Notes, Quick Settings (.cpl), Photo, Paint, Player + OPTIMIZE WINDOW + guide.pdf"
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta10-win64.zip",
+  "bundle": "WRM-v1-Beta11-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

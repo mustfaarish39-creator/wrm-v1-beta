@@ -114,54 +114,13 @@ fn load_builtin_windows_icons(ui: &WrmShellWindow) {
         ui.set_icon_files(img);
         ui.set_has_icon_files(true);
     }
-    if let Some(img) = first_icon(&[(r"C:\Windows\System32\taskmgr.exe", None)]) {
-        ui.set_icon_taskmgr(img);
-        ui.set_has_icon_taskmgr(true);
-    }
     if let Some(img) = first_icon(&[(r"C:\Windows\System32\notepad.exe", None)]) {
         ui.set_icon_notepad(img);
         ui.set_has_icon_notepad(true);
     }
-    if let Some(img) = first_icon(&[
-        (r"C:\Windows\System32\calc.exe", None),
-        (r"C:\Windows\System32\win32calc.exe", None),
-        (r"C:\Windows\System32\shell32.dll", Some(21)),
-    ]) {
-        ui.set_icon_calc(img);
-        ui.set_has_icon_calc(true);
-    }
-    if let Some(img) = first_icon(&[
-        (r"C:\Windows\System32\imageres.dll", Some(19)),
-        (r"C:\Windows\System32\shell32.dll", Some(70)),
-    ]) {
-        ui.set_icon_notes(img);
-        ui.set_has_icon_notes(true);
-    }
-    if let Some(img) = first_icon(&[
-        (r"C:\Windows\System32\control.exe", None),
-        (r"C:\Windows\System32\imageres.dll", Some(109)),
-    ]) {
-        ui.set_icon_settings(img);
-        ui.set_has_icon_settings(true);
-    }
-    if let Some(img) = first_icon(&[
-        (r"C:\Windows\System32\imageres.dll", Some(67)),
-        (r"C:\Windows\System32\shell32.dll", Some(127)),
-    ]) {
-        ui.set_icon_photo(img);
-        ui.set_has_icon_photo(true);
-    }
     if let Some(img) = first_icon(&[(r"C:\Windows\System32\mspaint.exe", None)]) {
         ui.set_icon_paint(img);
         ui.set_has_icon_paint(true);
-    }
-    if let Some(img) = first_icon(&[
-        (r"C:\Program Files (x86)\Windows Media Player\wmplayer.exe", None),
-        (r"C:\Program Files\Windows Media Player\wmplayer.exe", None),
-        (r"C:\Windows\System32\imageres.dll", Some(103)),
-    ]) {
-        ui.set_icon_play(img);
-        ui.set_has_icon_play(true);
     }
     if let Some(img) = first_icon(&[
         (r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe", None),
@@ -169,13 +128,6 @@ fn load_builtin_windows_icons(ui: &WrmShellWindow) {
     ]) {
         ui.set_icon_terminal(img);
         ui.set_has_icon_terminal(true);
-    }
-    if let Some(img) = first_icon(&[
-        (r"C:\Windows\System32\desk.cpl", Some(0)),
-        (r"C:\Windows\System32\imageres.dll", Some(105)),
-    ]) {
-        ui.set_icon_wallpaper(img);
-        ui.set_has_icon_wallpaper(true);
     }
     if let Some(img) = first_icon(&[(r"C:\Windows\explorer.exe", None)]) {
         ui.set_icon_explorer(img);
@@ -199,9 +151,9 @@ fn load_capped_wallpaper(path: &std::path::Path) -> Option<(slint::Image, Option
     }
     let accent = if count > 0 {
         Some((
-            (r_sum / count).clamp(60, 240) as u8,
-            (g_sum / count).clamp(80, 245) as u8,
-            (b_sum / count).clamp(100, 255) as u8,
+            ((r_sum / count) as u16 / 2 + 48).clamp(80, 170) as u8,
+            ((g_sum / count) as u16 / 2 + 86).clamp(130, 210) as u8,
+            ((b_sum / count) as u16 / 2 + 115).clamp(175, 250) as u8,
         ))
     } else {
         None
