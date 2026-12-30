@@ -1,16 +1,16 @@
 ================================================================
-  WRM v1 Beta 11 - Windows Replacement Manager / Minimal Shell
+  WRM v1 Beta 12 - Windows Replacement Manager / Minimal Shell
   By M Networks Global (Projects Release)
 ================================================================
 
-1. WHAT'S NEW IN WRM v1 BETA 11
+1. WHAT'S NEW IN WRM v1 BETA 12
 -------------------------------
-- Authentic Windows 11 Dark Mica UI (Zero Neon / No Clutter):
-  Replaced neon/AI styling with official Windows 11 Dark Mica (#242424)
-  surfaces, neutral Acrylic taskbar (#202020), decluttered Desktop (This PC,
-  Recycle Bin, Files + real Desktop shortcuts), balanced Start Menu with 2x2
-  Recommended grid & user avatar, and Quick Settings with Sun/Volume sliders
-  and circular thumb knobs.
+- Authentic Windows 11 Dark Mica Across ALL Components (Zero Neon):
+  Every built-in view and overlay (Desktop, Start Menu, All apps, Quick
+  Settings, Dynamic Live Pill, Clipboard History, Task View / Alt+Q Switcher,
+  Files, Task Manager, Notepad, Calculator, Sticky Notes, Settings, Photo,
+  Paint, and Media Player) uses official Windows 11 Dark Mica (#242424) and
+  calm WinUI 3 Fluent accents (#0067c0 / #76b9ed) with crisp 48x48 icons.
 - Razor-Sharp 48x48 Desktop Icons & 2-Line Labels (Zero Blur):
   Upgraded PrivateExtractIconsW (48x48), IShellItemImageFactory (48x48),
   native HICON BITMAP sizing, and Lanczos3 downscaling so Desktop icons

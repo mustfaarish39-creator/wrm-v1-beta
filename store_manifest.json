@@ -1,7 +1,7 @@
 {
   "id": "wrm",
   "name": "WRM (Windows Replacement Manager / Minimal Shell)",
-  "version": "1.0.0-beta.11",
+  "version": "1.0.0-beta.12",
   "section": "projects",
   "category": "Projects",
   "type": "project",
@@ -9,9 +9,9 @@
   "developer": "M Networks Global",
   "status": "beta",
   "ramBudget": "Under 50 MB active RAM (Zero-GPU Software Renderer + WorkingSet Trim + Old Services RAM Shield)",
-  "description": "WRM v1 Beta 11: Polished Windows 11 Dark Mica Desktop, Start Menu ('All apps' + 2x2 Recommended + User Avatar footer) & Acrylic Taskbar shell in pure Rust — zero neon/AI clutter, running strictly under 50 MB private/active RAM on real Windows 10/11 PCs. Renders crisp native 48x48 Desktop icons, Quick Settings with circular slider thumbs, and real 3rd-party Win32 & UWP icons across Desktop, Start Menu, Search, Switcher, and Live Taskbar windows.",
+  "description": "WRM v1 Beta 12: Polished Windows 11 Dark Mica Desktop, Start Menu ('All apps' + 2x2 Recommended + User Avatar footer), Acrylic Taskbar, Live Pill, Clipboard, Switcher, and ALL built-in utilities (Files, TaskMgr, Notepad, Calc, Notes, Settings, Photo, Paint, Player) in pure Rust — zero neon/AI clutter, running strictly under 50 MB active RAM on real Windows 10/11 PCs.",
   "keyFeatures": [
-    "Authentic Windows 11 Dark Mica UI (Zero Neon): Official #242424 Mica flyouts, #202020 Acrylic taskbar, clean Desktop (This PC, Recycle Bin, Files + real Desktop shortcuts), 2x2 Recommended Start grid & Quick Settings with circular slider thumbs",
+    "Authentic Windows 11 Dark Mica UI Across All 16 Components (Zero Neon): Desktop, Start Menu, All apps, Quick Settings, Live Pill, Clipboard, Alt+Q Switcher, Files, Task Manager, Notepad, Calculator, Sticky Notes, Settings, Photo, Paint & Player",
     "Razor-Sharp 48x48 Icons (Zero Blur): Native 48x48 PrivateExtractIconsW + IShellItemImageFactory + Lanczos3 downscale (1:1 on Desktop, 2:1 on Taskbar)",
     "Real 3rd-Party App Icon Extraction: IShellItemImageFactory + IShellLinkW + .url + shell:AppsFolder for Win32, UWP/Store apps, Desktop shortcuts, Search, Start Menu, Switcher & live running Taskbar windows",
     "Under 50 MB Real RAM: pure CPU software compositing (no OpenGL/WGL driver bloat) + 1280x720 capped wallpaper + EmptyWorkingSet trim",
@@ -23,6 +23,6 @@
   ],
   "systemRequirements": "Windows 10 / 11 (x64); static MSVC CRT (+crt-static); zero developer tools needed.",
   "emergencyShortcut": "Ctrl + Alt + Shift + E",
-  "bundle": "WRM-v1-Beta11-win64.zip",
+  "bundle": "WRM-v1-Beta12-win64.zip",
   "companionFile": "OPTIMIZE-WINDOW.zip"
 }

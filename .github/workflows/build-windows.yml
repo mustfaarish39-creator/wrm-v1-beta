@@ -1,4 +1,4 @@
-name: Build WRM v1 Beta 11 (Windows x64)
+name: Build WRM v1 Beta 12 (Windows x64)
 
 on:
   workflow_dispatch:
@@ -52,7 +52,7 @@ jobs:
           name: wrm-ci-preview
           path: dist\smoke\
 
-      - name: Assemble dist/WRM-v1-Beta11-win64.zip
+      - name: Assemble dist/WRM-v1-Beta12-win64.zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist\bundle | Out-Null
@@ -62,10 +62,10 @@ jobs:
           if (Test-Path "OPTIMIZE WINDOW") {
             Copy-Item -Recurse "OPTIMIZE WINDOW" "dist\bundle\OPTIMIZE WINDOW"
           }
-          Compress-Archive -Path dist\bundle\* -DestinationPath dist\WRM-v1-Beta11-win64.zip -Force
+          Compress-Archive -Path dist\bundle\* -DestinationPath dist\WRM-v1-Beta12-win64.zip -Force
 
-      - name: Upload WRM-v1-Beta11-win64.zip artifact
+      - name: Upload WRM-v1-Beta12-win64.zip artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WRM-v1-Beta11-win64
-          path: dist\WRM-v1-Beta11-win64.zip
+          name: WRM-v1-Beta12-win64
+          path: dist\WRM-v1-Beta12-win64.zip

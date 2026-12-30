@@ -55,7 +55,7 @@ export struct AiQuotaItem {
 }
 
 export component WrmShellWindow inherits Window {
-    title: "WRM v1 Beta 11";
+    title: "WRM v1 Beta 12";
     default-font-family: Theme.font-ui;
     preferred-width: 1280px;
     preferred-height: 760px;
@@ -432,13 +432,15 @@ export component WrmShellWindow inherits Window {
                     spacing: 8px;
                     if math-result != "" : Rectangle {
                         height: 38px;
-                        border-radius: 8px;
-                        background: Theme.accent-soft;
+                        border-radius: 6px;
+                        background: #0067c022;
+                        border-width: 1px;
+                        border-color: #76b9ed44;
                         HorizontalLayout {
                             padding-left: 12px;
                             Text {
                                 text: "= " + root.math-result;
-                                color: Theme.accent;
+                                color: #76b9ed;
                                 font-family: Theme.font-mono;
                                 font-size: 15px;
                                 font-weight: 700;
@@ -449,6 +451,7 @@ export component WrmShellWindow inherits Window {
                     Flickable {
                         height: 416px;
                         VerticalLayout {
+                            alignment: start;
                             spacing: 4px;
                             for item in root.launcher-results : Rectangle {
                                 height: 44px;
@@ -461,7 +464,7 @@ export component WrmShellWindow inherits Window {
                                     VerticalLayout {
                                         alignment: center;
                                         if item.has-icon : Image { width: 24px; height: 24px; source: item.icon-image; image-fit: contain; }
-                                        if !item.has-icon : FluentFallbackGlyph { glyph-size: 22px; kind: item.kind; tint: Theme.accent; }
+                                        if !item.has-icon : FluentFallbackGlyph { glyph-size: 22px; kind: item.kind; tint: #76b9ed; }
                                     }
                                     VerticalLayout {
                                         alignment: center;
@@ -760,10 +763,10 @@ export component WrmShellWindow inherits Window {
 
                 if root.detected-otp != "" : Rectangle {
                     height: 42px;
-                    border-radius: 8px;
-                    background: Theme.accent-soft;
+                    border-radius: 6px;
+                    background: #0067c022;
                     border-width: 1px;
-                    border-color: Theme.accent;
+                    border-color: #76b9ed55;
                     HorizontalLayout {
                         padding-left: 12px;
                         padding-right: 10px;
@@ -775,7 +778,7 @@ export component WrmShellWindow inherits Window {
 
                 Rectangle {
                     height: 58px;
-                    border-radius: 8px;
+                    border-radius: 6px;
                     background: Theme.surface;
                     border-width: 1px;
                     border-color: Theme.border;
@@ -798,7 +801,7 @@ export component WrmShellWindow inherits Window {
 
                 Rectangle {
                     height: 48px;
-                    border-radius: 8px;
+                    border-radius: 6px;
                     background: Theme.surface;
                     border-width: 1px;
                     border-color: Theme.border;
@@ -806,29 +809,29 @@ export component WrmShellWindow inherits Window {
                         padding: 10px;
                         spacing: 6px;
                         alignment: space-between;
-                        Text { text: "Timer " + root.timer-label; font-family: Theme.font-mono; font-size: 13px; font-weight: 700; color: root.timer-running ? Theme.accent : Theme.text-primary; vertical-alignment: center; }
+                        Text { text: "Timer " + root.timer-label; font-family: Theme.font-mono; font-size: 13px; font-weight: 700; color: root.timer-running ? #76b9ed : Theme.text-primary; vertical-alignment: center; }
                         HorizontalLayout {
                             spacing: 6px;
                             PillButton { label: "5m"; height: 26px; clicked => { root.start-focus-timer(300); } }
                             PillButton { label: "25m"; height: 26px; primary: true; clicked => { root.start-focus-timer(1500); } }
-                            PillButton { label: "Stop"; height: 26px; danger: true; clicked => { root.stop-focus-timer(); } }
+                            PillButton { label: "Stop"; height: 26px; clicked => { root.stop-focus-timer(); } }
                         }
                     }
                 }
 
-                Text { text: "AI Plan Quotas & Screen Clip"; font-size: 12px; font-weight: 700; color: Theme.text-secondary; }
+                Text { text: "AI Plan Quotas & Screen Clip"; font-size: 12px; font-weight: 600; color: Theme.text-secondary; }
                 HorizontalLayout {
                     spacing: 8px;
                     for q in root.ai-quotas : Rectangle {
                         height: 44px;
-                        border-radius: 8px;
+                        border-radius: 6px;
                         background: Theme.surface;
                         border-width: 1px;
                         border-color: Theme.border;
                         VerticalLayout {
                             padding: 8px;
                             alignment: center;
-                            Text { text: q.provider + "  " + Math.round(q.pct) + "%"; font-size: 12px; font-weight: 700; color: Theme.accent; horizontal-alignment: center; }
+                            Text { text: q.provider + "  " + Math.round(q.pct) + "%"; font-size: 12px; font-weight: 600; color: #76b9ed; horizontal-alignment: center; }
                             Text { text: q.label; font-size: 10px; color: Theme.text-muted; horizontal-alignment: center; }
                         }
                     }
@@ -855,6 +858,7 @@ export component WrmShellWindow inherits Window {
                 }
                 Flickable {
                     VerticalLayout {
+                        alignment: start;
                         spacing: 6px;
                         for win in root.switch-windows : Rectangle {
                             height: 44px;
@@ -880,7 +884,7 @@ export component WrmShellWindow inherits Window {
                                     VerticalLayout {
                                         alignment: center;
                                         if win.has-icon : Image { width: 22px; height: 22px; source: win.icon-image; image-fit: contain; }
-                                        if !win.has-icon : FluentFallbackGlyph { glyph-size: 20px; kind: "app"; tint: Theme.accent; }
+                                        if !win.has-icon : FluentFallbackGlyph { glyph-size: 20px; kind: "app"; tint: #76b9ed; }
                                     }
                                     Text {
                                         text: (win.minimized ? "[Min] " : "") + win.title;
@@ -892,7 +896,7 @@ export component WrmShellWindow inherits Window {
                                         overflow: elide;
                                     }
                                 }
-                                PillButton { label: "×"; height: 24px; danger: true; clicked => { root.close-window(win.hwnd-id); } }
+                                PillButton { label: "×"; height: 24px; clicked => { root.close-window(win.hwnd-id); } }
                             }
                         }
                     }
@@ -1155,6 +1159,7 @@ export component WrmShellWindow inherits Window {
                 }
                 Flickable {
                     VerticalLayout {
+                        alignment: start;
                         spacing: 4px;
                         for clip[idx] in root.clipboard-items : Rectangle {
                             height: 40px;

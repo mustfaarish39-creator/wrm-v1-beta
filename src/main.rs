@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 /// CLI mode flags parsed from argv for single-binary zero-duplication launches.
 #[derive(Debug, Clone)]
@@ -1257,78 +1257,209 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     });
 
-    if let LaunchMode::SmokeShot(ref out_dir) = mode {
+    let _smoke_timer: Option<slint::Timer> = if let LaunchMode::SmokeShot(ref out_dir) = mode {
         ui.set_auto_hide_dock(false);
         ui.set_dock_revealed(true);
         ui.set_shell_fullscreen(false);
         let out_path = PathBuf::from(out_dir);
         let _ = std::fs::create_dir_all(&out_path);
 
-        let w1 = ui.as_weak();
-        let d1 = out_path.clone();
-        slint::Timer::single_shot(Duration::from_millis(950), move || {
-            if let Some(ui) = w1.upgrade() {
-                let pre_trim = win32::sample_light_telemetry();
-                win32::trim_working_set();
-                if let Ok(snap) = ui.window().take_snapshot() {
-                    if let Some(img) = image::RgbaImage::from_raw(
-                        snap.width(),
-                        snap.height(),
-                        snap.as_bytes().to_vec(),
-                    ) {
-                        let _ = img.save(d1.join("desktop.png"));
-                    }
+        fn save_window_shot(ui: &WrmShellWindow, out_dir: &std::path::Path, filename: &str) {
+            if let Ok(snap) = ui.window().take_snapshot() {
+                if let Some(img) = image::RgbaImage::from_raw(
+                    snap.width(),
+                    snap.height(),
+                    snap.as_bytes().to_vec(),
+                ) {
+                    let _ = img.save(out_dir.join(filename));
                 }
-                win32::trim_working_set();
-                let mem = win32::sample_light_telemetry();
-                let _ = std::fs::write(
-                    d1.join("smoke_ram.txt"),
-                    format!(
-                        "wrm_pre_trim_mb={:.2}\nwrm_ram_mb={:.2}\nsys_ram_used_mb={:.1}\nsys_ram_total_mb={:.1}\n",
-                        pre_trim.wrm_ram_mb, mem.wrm_ram_mb, mem.sys_ram_used_mb, mem.sys_ram_total_mb
-                    ),
-                );
-                ui.set_launcher_open(true);
             }
-        });
+        }
 
-        let w2 = ui.as_weak();
-        let d2 = out_path.clone();
-        slint::Timer::single_shot(Duration::from_millis(1500), move || {
-            if let Some(ui) = w2.upgrade() {
-                if let Ok(snap) = ui.window().take_snapshot() {
-                    if let Some(img) = image::RgbaImage::from_raw(
-                        snap.width(),
-                        snap.height(),
-                        snap.as_bytes().to_vec(),
-                    ) {
-                        let _ = img.save(d2.join("start_menu.png"));
+        let w = ui.as_weak();
+        let d = out_path;
+        let dir_smoke = current_dir.clone();
+        let step = Rc::new(RefCell::new(0u8));
+        let timer = slint::Timer::default();
+        timer.start(slint::TimerMode::Repeated, Duration::from_millis(260), move || {
+            let cur = *step.borrow();
+            *step.borrow_mut() = cur + 1;
+            if cur < 3 {
+                return;
+            }
+            let Some(ui) = w.upgrade() else {
+                let _ = slint::quit_event_loop();
+                return;
+            };
+            match cur {
+                3 => {
+                    let pre_trim = win32::sample_light_telemetry();
+                    win32::trim_working_set();
+                    save_window_shot(&ui, &d, "desktop.png");
+                    win32::trim_working_set();
+                    let mem = win32::sample_light_telemetry();
+                    let _ = std::fs::write(
+                        d.join("smoke_ram.txt"),
+                        format!(
+                            "wrm_pre_trim_mb={:.2}\nwrm_ram_mb={:.2}\nsys_ram_used_mb={:.1}\nsys_ram_total_mb={:.1}\n",
+                            pre_trim.wrm_ram_mb, mem.wrm_ram_mb, mem.sys_ram_used_mb, mem.sys_ram_total_mb
+                        ),
+                    );
+                    ui.set_start_all_apps_open(false);
+                    ui.set_launcher_open(true);
+                }
+                4 => {
+                    save_window_shot(&ui, &d, "start_menu.png");
+                    ui.set_start_all_apps_open(true);
+                }
+                5 => {
+                    save_window_shot(&ui, &d, "all_apps.png");
+                    ui.set_launcher_open(false);
+                    ui.set_start_all_apps_open(false);
+                    ui.set_control_center_open(true);
+                }
+                6 => {
+                    save_window_shot(&ui, &d, "quick_settings.png");
+                    ui.set_control_center_open(false);
+                    if ui.get_detected_otp().is_empty() {
+                        ui.set_detected_otp("482910".into());
+                    }
+                    ui.set_pill_open(true);
+                }
+                7 => {
+                    save_window_shot(&ui, &d, "live_pill.png");
+                    ui.set_pill_open(false);
+                    ui.set_detected_otp("".into());
+                    ui.invoke_open_clipboard();
+                    if ui.get_clipboard_items().row_count() == 0 {
+                        let samples = vec![
+                            ClipboardItem {
+                                preview: "C:\\Program Files\\WRM\\WRM.exe --shell".into(),
+                                kind: "text".into(),
+                                timestamp: "Just now".into(),
+                            },
+                            ClipboardItem {
+                                preview: "Ctrl + Alt + Shift + E — Emergency Explorer".into(),
+                                kind: "text".into(),
+                                timestamp: "1m ago".into(),
+                            },
+                            ClipboardItem {
+                                preview: "WRM v1 Beta 12 — Windows 11 Dark Mica Shell".into(),
+                                kind: "text".into(),
+                                timestamp: "3m ago".into(),
+                            },
+                        ];
+                        ui.set_clipboard_items(ModelRc::from(Rc::new(VecModel::from(samples))));
                     }
                 }
-                ui.set_launcher_open(false);
-                ui.set_control_center_open(true);
-            }
-        });
-
-        let w3 = ui.as_weak();
-        let d3 = out_path;
-        slint::Timer::single_shot(Duration::from_millis(2000), move || {
-            if let Some(ui) = w3.upgrade() {
-                if let Ok(snap) = ui.window().take_snapshot() {
-                    if let Some(img) = image::RgbaImage::from_raw(
-                        snap.width(),
-                        snap.height(),
-                        snap.as_bytes().to_vec(),
-                    ) {
-                        let _ = img.save(d3.join("quick_settings.png"));
+                8 => {
+                    save_window_shot(&ui, &d, "clipboard.png");
+                    ui.set_clipboard_open(false);
+                    ui.invoke_open_switcher();
+                    if ui.get_switch_windows().row_count() == 0 {
+                        let samples = vec![
+                            WindowSwitchItem {
+                                hwnd_id: "101".into(),
+                                title: "File Explorer — Home".into(),
+                                minimized: false,
+                                has_icon: ui.get_has_icon_files(),
+                                icon_image: ui.get_icon_files(),
+                            },
+                            WindowSwitchItem {
+                                hwnd_id: "102".into(),
+                                title: "Windows PowerShell".into(),
+                                minimized: false,
+                                has_icon: ui.get_has_icon_terminal(),
+                                icon_image: ui.get_icon_terminal(),
+                            },
+                            WindowSwitchItem {
+                                hwnd_id: "103".into(),
+                                title: "WRM Settings".into(),
+                                minimized: true,
+                                has_icon: ui.get_has_icon_settings(),
+                                icon_image: ui.get_icon_settings(),
+                            },
+                        ];
+                        ui.set_switch_windows(ModelRc::from(Rc::new(VecModel::from(samples))));
                     }
                 }
+                9 => {
+                    save_window_shot(&ui, &d, "window_switcher.png");
+                    ui.set_switcher_open(false);
+                    ui.set_switch_windows(empty_model::<WindowSwitchItem>());
+                    ui.invoke_open_view("files".into());
+                }
+                10 => {
+                    save_window_shot(&ui, &d, "files_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("taskmgr".into());
+                }
+                11 => {
+                    save_window_shot(&ui, &d, "taskmgr_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("notepad".into());
+                    if ui.get_notepad_buffer().is_empty() {
+                        ui.set_notepad_file("README.txt".into());
+                        ui.set_notepad_buffer(
+                            "WRM v1 Beta 12 - Minimal Windows 11 Replacement Shell\n\
+                            ====================================================\n\
+                            - Idle shell memory: < 50 MB RAM (Software Fluent UI)\n\
+                            - Emergency Explorer recovery: Ctrl + Alt + Shift + E\n\
+                            - Global Spotlight Launcher: Alt + Space\n\
+                            - Live Window Switcher: Alt + Q | Clipboard: Win + V"
+                                .into(),
+                        );
+                    }
+                }
+                12 => {
+                    save_window_shot(&ui, &d, "notepad_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("calc".into());
+                }
+                13 => {
+                    save_window_shot(&ui, &d, "calc_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("notes".into());
+                }
+                14 => {
+                    save_window_shot(&ui, &d, "notes_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("settings".into());
+                }
+                15 => {
+                    save_window_shot(&ui, &d, "settings_app.png");
+                    free_lazy_view_memory(&ui);
+                    let preview_photo = if std::path::Path::new("assets/win11_bloom.jpg").exists() {
+                        Some("assets/win11_bloom.jpg")
+                    } else {
+                        None
+                    };
+                    open_utility_view(&ui, "photo", &dir_smoke, preview_photo);
+                }
+                16 => {
+                    save_window_shot(&ui, &d, "photo_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("paint".into());
+                }
+                17 => {
+                    save_window_shot(&ui, &d, "paint_app.png");
+                    free_lazy_view_memory(&ui);
+                    ui.invoke_open_view("play".into());
+                }
+                _ => {
+                    save_window_shot(&ui, &d, "player_app.png");
+                    free_lazy_view_memory(&ui);
+                    let _ = slint::quit_event_loop();
+                }
             }
-            let _ = slint::quit_event_loop();
         });
-    }
+        Some(timer)
+    } else {
+        None
+    };
 
     let run_res = ui.run();
+    drop(_smoke_timer);
     if matches!(mode, LaunchMode::Shell { try_mode: false }) {
         let _ = std::fs::write(config::data_dir().join("clean_exit.flag"), "1");
     }
